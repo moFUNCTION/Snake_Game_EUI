@@ -3,27 +3,35 @@
 #include "raylib.h"
 #include "game_logic.h"
 
+// ============================================================================
+// Snake Color Theme (one palette per skin)
+// ============================================================================
+
 struct SnakePalette {
     const char* name;
-    Color bodyBase;       // Main dorsal scale color
-    Color bodyDark;       // Flank shadow / deep scale edge
-    Color bodyLight;      // Sunlit upper ridge color
-    Color belly;          // Ventral cream underbelly
-    Color patternDark;    // Dorsal diamond / saddle mark
-    Color patternAccent;  // Secondary ring / spot highlight
-    Color headBase;       // Head top base tone
-    Color headMark;       // Crown arrowhead / stripe
-    Color irisColor;      // Eye iris tint
-    Color pupilColor;     // Vertical slit pupil
+    Color bodyBase;       // Main back scale color
+    Color bodyDark;       // Side shadow / deep scale edge
+    Color bodyLight;      // Highlighted upper ridge color
+    Color belly;          // Underbelly cream color
+    Color patternDark;    // Dark saddle stripe color
+    Color patternAccent;  // Secondary highlight stripe color
+    Color headBase;       // Head top base color
+    Color headMark;       // Crown mark on top of head
+    Color irisColor;      // Eye iris color
+    Color pupilColor;     // Eye vertical pupil color
     Color tongueColor;    // Forked tongue color
-    Color swatchColor;    // UI swatch color
+    Color swatchColor;    // Color shown on menu/HUD badges
 };
+
+// ============================================================================
+// All Loaded Textures and Sound Effects
+// ============================================================================
 
 struct GameAssets {
     bool texturesLoaded = false;
     bool audioReady = false;
 
-    // Procedural high-detail textures (no external files required)
+    // Generated textures (no external image files needed)
     Texture2D boardTex = {0};
     Texture2D rockTex = {0};
     Texture2D appleTex = {0};
@@ -32,25 +40,27 @@ struct GameAssets {
     Texture2D shadowTex = {0};
     Texture2D scaleTex = {0};
 
-    // Procedural synthesized sound effects
+    // Generated sound effects (no external audio files needed)
     Sound sfxEat = {0};
     Sound sfxBonus = {0};
     Sound sfxCrash = {0};
     Sound sfxClick = {0};
     Sound sfxStart = {0};
     Sound sfxBonusSpawn = {0};
+    Sound sfxWin = {0};
 };
 
-// Theme palette access
+// Palette lookup
 const SnakePalette& GetSnakePalette(SnakeSkinId skinId);
 
-// Load / unload all procedural textures and sounds
+// Load and free all textures and sounds
 GameAssets LoadGameAssets();
 void UnloadGameAssets(GameAssets& assets);
 
-// Safe audio playback helpers
+// Safe sound playback functions
 void PlayEatSound(const GameAssets& assets, bool enabled, bool isBonus, int comboCount);
 void PlayCrashSound(const GameAssets& assets, bool enabled);
 void PlayClickSound(const GameAssets& assets, bool enabled);
 void PlayStartSound(const GameAssets& assets, bool enabled);
 void PlayBonusSpawnSound(const GameAssets& assets, bool enabled);
+void PlayWinSound(const GameAssets& assets, bool enabled);

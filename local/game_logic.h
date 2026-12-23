@@ -3,29 +3,52 @@
 #include "raylib.h"
 #include <string>
 
-// Board & window layout constants
-constexpr int BOARD_WIDTH = 24;
-constexpr int BOARD_HEIGHT = 18;
-constexpr int CELL_SIZE = 36;
-constexpr int ARENA_PAD = 18;
-constexpr int HUD_HEIGHT = 72;
-constexpr int MAX_SNAKE_LEN = BOARD_WIDTH * BOARD_HEIGHT;
-constexpr int MAX_OBSTACLES = 20;
-constexpr int MAX_PARTICLES = 180;
-constexpr int MAX_POPUPS = 24;
-constexpr int MAX_SHOCKWAVES = 12;
-constexpr int MAX_BULGES = 8;
-constexpr int MAX_FIREFLIES = 28;
-constexpr int MAX_INPUT_QUEUE = 3;
+// ============================================================================
+// Design Pattern: Modular Separation of Concerns (MVC-style) + Game Loop
+//   - game_logic    (Model)      : game data, rules, movement, collisions
+//   - game_assets   (Assets)     : textures, colors, and sound effects
+//   - game_renderer (View / UI)  : drawing the world, HUD, and menus
+//   - main          (Controller) : main loop connecting input, logic, & view
+// ============================================================================
 
-constexpr int WINDOW_WIDTH = BOARD_WIDTH * CELL_SIZE + ARENA_PAD * 2;
-constexpr int WINDOW_HEIGHT = HUD_HEIGHT + BOARD_HEIGHT * CELL_SIZE + ARENA_PAD * 2;
+// ============================================================================
+// 1. Board, Window, and Array Size Constants
+// ============================================================================
+
+const int BOARD_WIDTH = 24;
+const int BOARD_HEIGHT = 18;
+const int CELL_SIZE = 36;
+const int ARENA_PAD = 18;
+const int HUD_HEIGHT = 72;
+
+const int MAX_PLAYERS = 2;
+const int MAX_FOODS = 2;
+const int MAX_SNAKE_LEN = BOARD_WIDTH * BOARD_HEIGHT;
+const int MAX_OBSTACLES = 20;
+const int MAX_PARTICLES = 220;
+const int MAX_POPUPS = 32;
+const int MAX_SHOCKWAVES = 16;
+const int MAX_BULGES = 8;
+const int MAX_FIREFLIES = 28;
+const int MAX_INPUT_QUEUE = 3;
+
+const int WINDOW_WIDTH = BOARD_WIDTH * CELL_SIZE + ARENA_PAD * 2;
+const int WINDOW_HEIGHT = HUD_HEIGHT + BOARD_HEIGHT * CELL_SIZE + ARENA_PAD * 2;
+
+// ============================================================================
+// 2. Game State Enums
+// ============================================================================
 
 enum GameScreen {
     SCREEN_MENU = 0,
     SCREEN_PLAYING,
     SCREEN_PAUSED,
     SCREEN_GAMEOVER
+};
+
+enum GameMode {
+    MODE_SOLO = 0,
+    MODE_VERSUS = 1
 };
 
 enum Direction {
@@ -48,9 +71,22 @@ enum SnakeSkinId {
     SKIN_COUNT = 3
 };
 
+// ============================================================================
+// 3. Data Structs
+// ============================================================================
+
 struct GridPos {
     int x = 0;
     int y = 0;
+};
+
+struct FoodItem {
+    bool active = false;
+    GridPos pos = {0, 0};
+    FoodType type = FOOD_NORMAL;
+    int bonusStepsLeft = -1;
+    int bonusStepsTotal = 45;
+    float spawnAnim = 0.f; // 0 to 1 bounce-in scale
 };
 
 struct Particle {
@@ -64,7 +100,7 @@ struct Particle {
     float rotSpeed = 0.f;
     float gravity = 0.f;
     Color color = WHITE;
-    int shape = 0; // 0 = circle, 1 = diamond/leaf, 2 = spark line
+    int shape = 0; // 0 = circle, 1 = diamond/leaf, 2 = glowing spark
 };
 
 struct FloatingPopup {
@@ -91,7 +127,7 @@ struct Shockwave {
 struct DigestionBulge {
     bool active = false;
     float progress = 0.f; // 0.0 at neck -> segment count at tail
-    float strength = 1.f; // 1.0 normal, 1.35 bonus
+    float strength = 1.f; // 1.05 normal apple, 1.45 golden bonus
 };
 
 struct Firefly {
@@ -105,37 +141,28 @@ struct Firefly {
 struct SoundEventFlags {
     bool ateNormal = false;
     bool ateBonus = false;
+    int ateCombo = 1;
     bool crashed = false;
+    bool matchWon = false;
     bool bonusSpawned = false;
     bool bonusExpired = false;
-    bool levelCombo = false;
 };
 
-struct GameState {
-    // Screen & persistent settings
-    GameScreen screen = SCREEN_MENU;
-    std::string playerName = "Player";
-    char nameBuffer[32] = "Player";
-    int selectedDiff = 2; // 1 = Easy, 2 = Normal, 3 = Hard
-    int obsCount = 6;
-    bool soundEnabled = true;
+struct SnakeEntity {
+    bool active = false;
+    bool alive = true;
+    int id = 0; // 0 = P1, 1 = P2
+    std::string name = "Player 1";
     SnakeSkinId skinId = SKIN_EMERALD_VIPER;
-    int highScore = 0;
-    bool newHighScore = false;
 
-    // Active round state
     int score = 0;
     int applesEaten = 0;
     int bonusEaten = 0;
     int comboCount = 0;
     int maxCombo = 0;
     float comboTimer = 0.f;
-    float comboMaxTime = 4.2f;
-    int speedDelayMs = 105; // ms per grid step
-    bool gameOver = false;
-    bool isDemoMode = false;
+    float scorePulse = 0.f;
 
-    // Snake grid positions (index 0 = head)
     GridPos segments[MAX_SNAKE_LEN];
     GridPos prevSegments[MAX_SNAKE_LEN];
     int length = 4;
@@ -144,34 +171,59 @@ struct GameState {
     Direction inputQueue[MAX_INPUT_QUEUE];
     int inputQueueCount = 0;
 
-    // Step & interpolation timing
+    // Animation state
+    float tongueTimer = 1.2f;
+    float tongueExtend = 0.f;
+    float tongueWave = 0.f;
+    float blinkTimer = 3.5f;
+    float blinkAmount = 0.f;
+    bool blinkClosing = true;
+    float mouthOpen = 0.f;
+    float deathCauseAngle = 0.f;
+    bool crashedIntoWall = false;
+    int crashedObsIndex = -1;
+
+    DigestionBulge bulges[MAX_BULGES];
+};
+
+struct GameState {
+    // Screen & persistent settings
+    GameScreen screen = SCREEN_MENU;
+    GameMode mode = MODE_SOLO;
+    int activeNameField = 0; // 0 = P1, 1 = P2
+    char nameBuffers[MAX_PLAYERS][32] = {"Player 1", "Player 2"};
+    SnakeSkinId selectedSkins[MAX_PLAYERS] = {SKIN_EMERALD_VIPER, SKIN_CRIMSON_CORAL};
+    int winCounts[MAX_PLAYERS] = {0, 0};
+
+    int selectedDiff = 2; // 1 = Easy, 2 = Normal, 3 = Hard
+    int obsCount = 6;
+    bool soundEnabled = true;
+    int highScore = 0;
+    bool newHighScore = false;
+
+    // Active round state
+    int speedDelayMs = 108;
+    float comboMaxTime = 4.2f;
+    bool gameOver = false;
+    bool isDemoMode = false;
+    int winnerIndex = -1; // -1 = draw, 0 = P1, 1 = P2
+    std::string winReason;
+    float roundElapsed = 0.f;
+
+    // Snakes (index 0 = P1, index 1 = P2)
+    SnakeEntity snakes[MAX_PLAYERS];
+
+    // Timing & animation
     double stepTimer = 0.0;
-    float moveProgress = 1.f; // 0.0 -> 1.0 smooth glide between prevSegments and segments
+    float moveProgress = 1.f;
     float totalTime = 0.f;
     float slitherPhase = 0.f;
     float hitStopTimer = 0.f;
     float deathTimer = 0.f;
-    float deathCauseAngle = 0.f;
-
-    // Snake procedural animation state
-    float tongueTimer = 1.2f;
-    float tongueExtend = 0.f; // 0..1
-    float tongueWave = 0.f;
-    float blinkTimer = 3.5f;
-    float blinkAmount = 0.f;  // 0 = open, 1 = closed
-    float mouthOpen = 0.f;    // 0 = closed, 1 = wide lunge
-    float scorePulse = 0.f;   // HUD score pop animation
     float hudFlash = 0.f;
-    bool crashedIntoWall = false;
-    int crashedObsIndex = -1;
 
-    // Food & obstacles
-    GridPos foodPos = {0, 0};
-    FoodType foodType = FOOD_NORMAL;
-    int bonusStepsLeft = -1;
-    int bonusStepsTotal = 45;
-    float foodSpawnAnim = 0.f; // 0..1 bounce-in scale
-
+    // Food & rock obstacles
+    FoodItem foods[MAX_FOODS];
     GridPos obstacles[MAX_OBSTACLES];
     int activeObsCount = 0;
 
@@ -179,35 +231,59 @@ struct GameState {
     float shakeIntensity = 0.f;
     Vector2 shakeOffset = {0.f, 0.f};
 
-    // FX pools
+    // Visual effects arrays
     Particle particles[MAX_PARTICLES];
     FloatingPopup popups[MAX_POPUPS];
     Shockwave shockwaves[MAX_SHOCKWAVES];
-    DigestionBulge bulges[MAX_BULGES];
     Firefly fireflies[MAX_FIREFLIES];
 
-    // Events emitted during last update for audio triggers
+    // Flags read by main.cpp to trigger sound effects
     SoundEventFlags soundEvents;
 };
 
-// Coordinate helpers (grid center in screen pixels)
+// ============================================================================
+// 4. Shared Simple Math & Coordinate Helpers
+// ============================================================================
+
+int AbsInt(int value);
+int ClampInt(int value, int minVal, int maxVal);
+float ClampFloat(float value, float minVal, float maxVal);
+float MinFloat(float a, float b);
+float MaxFloat(float a, float b);
+double ClampDouble(double value, double minVal, double maxVal);
+
 Vector2 GridToWorldCenter(int gx, int gy);
 Vector2 DirToVec(Direction d);
 Direction OppositeDir(Direction d);
 
-// Persistence
+// ============================================================================
+// 5. High Score File I/O
+// ============================================================================
+
 void LoadHighScore(GameState& state);
 void SaveHighScore(const GameState& state);
 
-// Lifecycle & game control
+// ============================================================================
+// 6. Game Lifecycle & Update
+// ============================================================================
+
 void InitGameState(GameState& state);
-void StartNewRound(GameState& state, bool demoMode = false);
+void StartNewRound(GameState& state, bool demoMode);
 void HandleGameplayInput(GameState& state);
 void UpdateGame(GameState& state, float dt);
 
-// Queries
-bool IsObstacleAt(const GameState& state, int x, int y, int* outIndex = nullptr);
-bool IsSnakeBodyAt(const GameState& state, int x, int y, bool includeHead, bool excludeTailTip);
+// ============================================================================
+// 7. Read-Only Query Functions
+// ============================================================================
+
+int GetActivePlayerCount(const GameState& state);
+int FindObstacleAt(const GameState& state, int x, int y);
+bool IsObstacleAt(const GameState& state, int x, int y);
+bool IsSnakeBodyAt(const GameState& state, int playerIdx, int x, int y,
+                   bool includeHead, bool excludeTailTip);
+bool IsAnySnakeAt(const GameState& state, int x, int y);
+int FindFoodAt(const GameState& state, int x, int y);
+int FindActiveBonusFood(const GameState& state);
 int GetDifficultyDelayMs(int difficulty);
 const char* GetDifficultyName(int difficulty);
 const char* GetSkinName(SnakeSkinId skin);

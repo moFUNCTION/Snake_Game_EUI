@@ -1,26 +1,43 @@
 # depslib dependency file v1.0
-1797979428 source:d:\snake-game-seif\local\main.cpp
+1798023545 source:d:\snake-game-seif\local\main.cpp
 	"raylib.h"
 	"game_logic.h"
 	"game_assets.h"
 	"game_renderer.h"
 	<cstdlib>
 	<ctime>
-	<algorithm>
 
 1792081161 c:\raylib\include\raylib.h
 	<stdarg.h>
 	<stdbool.h>
 
-1797979052 d:\snake-game-seif\local\game_logic.h
+1798023544 d:\snake-game-seif\local\game_logic.h
 	"raylib.h"
 	<string>
 
-1797979052 d:\snake-game-seif\local\game_assets.h
+1798023545 d:\snake-game-seif\local\game_assets.h
 	"raylib.h"
 	"game_logic.h"
 
-1797979082 d:\snake-game-seif\local\game_renderer.h
+1798023545 d:\snake-game-seif\local\game_renderer.h
 	"game_logic.h"
 	"game_assets.h"
+
+1798023639 source:d:\snake-game-seif\local\game_assets.cpp
+	"game_assets.h"
+	<cmath>
+	<cstdlib>
+
+1798023837 source:d:\snake-game-seif\local\game_logic.cpp
+	"game_logic.h"
+	<cmath>
+	<cstdlib>
+	<cstring>
+	<fstream>
+
+1798023714 source:d:\snake-game-seif\local\game_renderer.cpp
+	"game_renderer.h"
+	<cmath>
+	<cstring>
+	<string>
 
