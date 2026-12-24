@@ -848,81 +848,151 @@ void HandleMenuTextInput() {
 }
 
 void DrawNameInputBox(Rectangle rect, string text, Color accentColor) {
-    DrawRectangleRounded(rect, 0.22f, 8, {38, 54, 40, 248});
-    DrawRectangleRoundedLinesEx(rect, 0.22f, 8, 2.2f, accentColor);
-    DrawText(text.c_str(), static_cast<int>(rect.x) + 12, static_cast<int>(rect.y) + 10, 19, WHITE);
+    DrawRectangleRounded(rect, 0.16f, 6, {20, 25, 19, 245});
+    DrawRectangleRounded({rect.x + 2.f, rect.y + 2.f, rect.width - 4.f, 5.f}, 0.4f, 4, {0, 0, 0, 90});
+    DrawRectangleRoundedLinesEx(rect, 0.16f, 6, 1.8f, {118, 128, 100, 175});
+    DrawRectangleRoundedLinesEx({rect.x + 1.f, rect.y + 1.f, rect.width - 2.f, rect.height - 2.f},
+                                0.16f, 6, 1.0f, WithAlpha(accentColor, 110));
 
-    if (fmodf(totalTime, 1.0f) < 0.55f) {
-        int tw = MeasureText(text.c_str(), 19);
-        DrawRectangle(static_cast<int>(rect.x) + 14 + tw, static_cast<int>(rect.y) + 9, 2, 22, accentColor);
+    DrawText(text.c_str(), static_cast<int>(rect.x) + 14, static_cast<int>(rect.y) + 11, 20, {245, 242, 232, 255});
+
+    if (fmodf(totalTime, 1.0f) < 0.52f) {
+        int tw = MeasureText(text.c_str(), 20);
+        DrawRectangle(static_cast<int>(rect.x) + 16 + tw, static_cast<int>(rect.y) + 10, 2, 21, {236, 206, 122, 255});
     }
 }
 
-void DrawPlayerMenuSection(float colX, float& y, float colW, float gap) {
-    string sub = "High Score: " + IntToStr(highScore) + "   |   " + GetSkinName(selectedSkin);
-    DrawText(sub.c_str(), WINDOW_WIDTH / 2 - MeasureText(sub.c_str(), 15) / 2, static_cast<int>(y) - 4, 15,
-             {245, 214, 106, 240});
-    y += 22.f;
+void DrawBevelButton(Rectangle rect, string text, Color fill, Color lip, Color textCol, int fontSize, bool selected) {
+    Vector2 mouse = GetMousePosition();
+    bool hovered = CheckCollisionPointRec(mouse, rect);
+    bool pressed = hovered && IsMouseButtonDown(MOUSE_LEFT_BUTTON);
 
-    DrawText("PLAYER NAME", static_cast<int>(colX), static_cast<int>(y), 13, {168, 196, 162, 255});
-    Rectangle nameBox = {colX, y + 18.f, colW, 40.f};
+    float pressShift = pressed ? 3.f : 0.f;
+    float lipHeight = pressed ? 1.f : 4.f;
+    Color bodyCol = hovered ? ColorBrightness(fill, 0.10f) : fill;
+
+    // Grounded drop shadow & solid bottom bevel lip
+    DrawRectangleRounded({rect.x, rect.y + 5.f, rect.width, rect.height}, 0.20f, 6, {0, 0, 0, 88});
+    DrawRectangleRounded({rect.x, rect.y + pressShift + lipHeight, rect.width, rect.height - 2.f},
+                         0.20f, 6, lip);
+
+    Rectangle face = {rect.x, rect.y + pressShift, rect.width, rect.height - 2.f};
+    DrawRectangleRounded(face, 0.20f, 6, bodyCol);
+
+    Color borderCol = selected ? Color{240, 210, 126, 245} : Color{255, 255, 255, 38};
+    DrawRectangleRoundedLinesEx(face, 0.20f, 6, selected ? 2.0f : 1.1f, borderCol);
+
+    if (text.length() > 0) {
+        int textW = MeasureText(text.c_str(), fontSize);
+        int tx = static_cast<int>(face.x + (face.width - textW) * 0.5f);
+        int ty = static_cast<int>(face.y + (face.height - fontSize) * 0.5f);
+        DrawText(text.c_str(), tx + 1, ty + 1, fontSize, {0, 0, 0, 130});
+        DrawText(text.c_str(), tx, ty, fontSize, textCol);
+    }
+}
+
+bool DrawSpeakerIcon(float cx, float cy, bool enabled, Color col) {
+    // Simple hand-drawn speaker cone + waves or X
+    DrawRectangle(static_cast<int>(cx - 8), static_cast<int>(cy - 4), 5, 8, col);
+    DrawTriangle({cx - 3.f, cy - 4.f}, {cx - 3.f, cy + 4.f}, {cx + 2.f, cy + 8.f}, col);
+    DrawTriangle({cx - 3.f, cy - 4.f}, {cx + 2.f, cy + 8.f}, {cx + 2.f, cy - 8.f}, col);
+    if (enabled) {
+        DrawRing({cx + 2.f, cy}, 4.5f, 6.f, -55.f, 55.f, 10, col);
+        DrawRing({cx + 2.f, cy}, 8.f, 9.5f, -50.f, 50.f, 10, col);
+    } else {
+        DrawLineEx({cx + 5.f, cy - 4.f}, {cx + 12.f, cy + 4.f}, 2.f, {224, 112, 98, 255});
+        DrawLineEx({cx + 5.f, cy + 4.f}, {cx + 12.f, cy - 4.f}, 2.f, {224, 112, 98, 255});
+    }
+    return enabled;
+}
+
+void DrawPlayerMenuSection(float colX, float& y, float colW, float gap) {
+    DrawText("NAME", static_cast<int>(colX) + 2, static_cast<int>(y), 12, {202, 192, 156, 235});
+    Rectangle nameBox = {colX, y + 17.f, colW, 42.f};
     DrawNameInputBox(nameBox, nameBuffer, palSwatch[ValidSkinIndex(selectedSkin)]);
     y += 72.f;
 
-    DrawText("SNAKE SPECIES", static_cast<int>(colX), static_cast<int>(y), 13, {168, 196, 162, 255});
+    DrawText("SNAKE", static_cast<int>(colX) + 2, static_cast<int>(y), 12, {202, 192, 156, 235});
     float bw3 = (colW - gap * 2.f) / 3.f;
+    Vector2 mouse = GetMousePosition();
+
     for (int s = 0; s < SKIN_COUNT; s++) {
         bool selected = (selectedSkin == s);
-        Rectangle sr = {colX + (bw3 + gap) * s, y + 18.f, bw3, 38.f};
+        Rectangle sr = {colX + (bw3 + gap) * s, y + 17.f, bw3, 66.f};
+        bool hovered = CheckCollisionPointRec(mouse, sr);
 
-        string label = "Coral";
-        if (s == 0) label = "Viper";
-        else if (s == 1) label = "Python";
+        Color fill = selected ? Color{56, 66, 48, 250} : Color{36, 42, 33, 240};
+        Color lip = selected ? Color{30, 36, 24, 255} : Color{22, 26, 20, 255};
+        DrawBevelButton(sr, "", fill, lip, WHITE, 14, selected);
 
-        Color btnCol = {44, 56, 46, 235};
-        if (selected) btnCol = BlendColor(palBodyBase[s], {24, 34, 26, 255}, 0.25f);
+        // Mini 3-segment snake strip preview using the real skin palette
+        float cx = sr.x + sr.width * 0.5f;
+        float sy = sr.y + 24.f;
+        for (int k = -2; k <= 2; k++) {
+            float sx = cx + k * 13.f;
+            float r = (k == 2) ? 9.f : (k == -2 ? 6.f : 8.f);
+            float wave = sinf(totalTime * 3.5f + k * 0.9f + s) * (selected ? 2.2f : 0.7f);
+            DrawCircle(static_cast<int>(sx), static_cast<int>(sy + wave), r + 1.5f, BlendColor(palBodyDark[s], BLACK, 0.4f));
+            DrawCircle(static_cast<int>(sx), static_cast<int>(sy + wave), r, (k % 2 == 0) ? palBodyBase[s] : palPatternDark[s]);
+            DrawCircle(static_cast<int>(sx - 1), static_cast<int>(sy + wave - 1.5f), r * 0.52f,
+                       (k % 2 == 0) ? palBodyLight[s] : palPatternAccent[s]);
+            if (k == 2) {
+                DrawCircle(static_cast<int>(sx + 3), static_cast<int>(sy + wave - 3), 2.1f, palIris[s]);
+                DrawCircle(static_cast<int>(sx + 3), static_cast<int>(sy + wave + 3), 2.1f, palIris[s]);
+            }
+        }
 
-        if (DrawGlassButton(sr, label, btnCol, 16, selected)) {
+        string label = (s == 0) ? "Viper" : (s == 1 ? "Python" : "Coral");
+        int lw = MeasureText(label.c_str(), 15);
+        Color labelCol = selected ? Color{246, 224, 152, 255} : Color{212, 214, 200, 235};
+        DrawText(label.c_str(), static_cast<int>(sr.x + (sr.width - lw) * 0.5f), static_cast<int>(sr.y) + 43, 15, labelCol);
+
+        if (hovered && IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
             selectedSkin = s;
             snakeSkin = s;
             uiClicked = true;
         }
-        DrawCircle(static_cast<int>(sr.x) + 16, static_cast<int>(sr.y + sr.height * 0.5f), 6.f, palSwatch[s]);
     }
-    y += 72.f;
+    y += 96.f;
 }
 
 void DrawDifficultyRow(float colX, float& y, float colW, float gap) {
-    DrawText("DIFFICULTY", static_cast<int>(colX), static_cast<int>(y), 13, {168, 196, 162, 255});
+    DrawText("SPEED", static_cast<int>(colX) + 2, static_cast<int>(y), 12, {202, 192, 156, 235});
     float bw = (colW - gap * 2.f) / 3.f;
+    Vector2 mouse = GetMousePosition();
 
-    Color easyCol = {44, 56, 46, 235};
-    if (selectedDiff == 1) easyCol = {56, 138, 72, 245};
-    if (DrawGlassButton({colX, y + 18.f, bw, 38.f}, "Easy", easyCol, 17, selectedDiff == 1)) {
-        selectedDiff = 1;
-        uiClicked = true;
-    }
+    string names[3] = {"Easy", "Normal", "Hard"};
+    Color selFills[3] = {{64, 134, 72, 255}, {194, 134, 42, 255}, {178, 64, 52, 255}};
+    Color selLips[3]  = {{34, 78, 40, 255},  {116, 76, 18, 255},  {104, 34, 28, 255}};
 
-    Color normCol = {44, 56, 46, 235};
-    if (selectedDiff == 2) normCol = {196, 128, 34, 245};
-    if (DrawGlassButton({colX + bw + gap, y + 18.f, bw, 38.f}, "Normal", normCol, 17, selectedDiff == 2)) {
-        selectedDiff = 2;
-        uiClicked = true;
-    }
+    for (int i = 0; i < 3; i++) {
+        int diff = i + 1;
+        bool sel = (selectedDiff == diff);
+        Rectangle r = {colX + (bw + gap) * i, y + 17.f, bw, 40.f};
+        Color fill = sel ? selFills[i] : Color{36, 42, 33, 240};
+        Color lip  = sel ? selLips[i]  : Color{22, 26, 20, 255};
+        DrawBevelButton(r, names[i], fill, lip, sel ? WHITE : Color{212, 214, 200, 230}, 17, sel);
 
-    Color hardCol = {44, 56, 46, 235};
-    if (selectedDiff == 3) hardCol = {186, 54, 48, 245};
-    if (DrawGlassButton({colX + (bw + gap) * 2.f, y + 18.f, bw, 38.f}, "Hard", hardCol, 17, selectedDiff == 3)) {
-        selectedDiff = 3;
-        uiClicked = true;
+        if (CheckCollisionPointRec(mouse, r) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
+            selectedDiff = diff;
+            uiClicked = true;
+        }
     }
 
     y += 72.f;
 }
 
 void DrawMenuToggles(float colX, float& y, float halfW, float gap) {
+    Vector2 mouse = GetMousePosition();
+
+    // Rocks button with actual rock sprite
+    Rectangle rockRect = {colX, y, halfW, 42.f};
+    DrawBevelButton(rockRect, "", {46, 52, 42, 245}, {26, 30, 24, 255}, WHITE, 16, false);
+    Rectangle rSrc = {0.f, 0.f, static_cast<float>(rockTex.width), static_cast<float>(rockTex.height)};
+    DrawTexturePro(rockTex, rSrc, {rockRect.x + 18.f, rockRect.y + 8.f, 24.f, 24.f}, {0.f, 0.f}, 0.f, WHITE);
     string obsLabel = "Rocks: " + IntToStr(obsCount);
-    if (DrawGlassButton({colX, y, halfW, 38.f}, obsLabel, {64, 72, 66, 240}, 17, false)) {
+    DrawText(obsLabel.c_str(), static_cast<int>(rockRect.x) + 52, static_cast<int>(rockRect.y) + 12, 16, {236, 234, 222, 255});
+    if (CheckCollisionPointRec(mouse, rockRect) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
         if (obsCount == 0) obsCount = 1;
         else if (obsCount == 1) obsCount = 6;
         else if (obsCount == 6) obsCount = 12;
@@ -930,60 +1000,118 @@ void DrawMenuToggles(float colX, float& y, float halfW, float gap) {
         uiClicked = true;
     }
 
-    string soundLabel = "Sound: OFF";
-    Color soundCol = {54, 58, 56, 235};
-    if (soundEnabled) {
-        soundLabel = "Sound: ON";
-        soundCol = {42, 108, 122, 240};
-    }
-    if (DrawGlassButton({colX + halfW + gap, y, halfW, 38.f}, soundLabel, soundCol, 17, false)) {
+    // Sound button with hand-drawn speaker icon
+    Rectangle sndRect = {colX + halfW + gap, y, halfW, 42.f};
+    Color sndFill = soundEnabled ? Color{48, 88, 92, 245} : Color{52, 48, 44, 245};
+    Color sndLip  = soundEnabled ? Color{26, 52, 56, 255} : Color{30, 28, 26, 255};
+    DrawBevelButton(sndRect, "", sndFill, sndLip, WHITE, 16, false);
+    DrawSpeakerIcon(sndRect.x + 28.f, sndRect.y + 20.f, soundEnabled, {236, 236, 226, 255});
+    string sndLabel = soundEnabled ? "Sound: On" : "Sound: Off";
+    DrawText(sndLabel.c_str(), static_cast<int>(sndRect.x) + 52, static_cast<int>(sndRect.y) + 12, 16, {236, 234, 222, 255});
+    if (CheckCollisionPointRec(mouse, sndRect) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
         soundEnabled = !soundEnabled;
         uiClicked = true;
     }
 
-    y += 54.f;
+    y += 58.f;
 }
 
 void DrawMenuOverlay() {
-    DrawRectangle(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT, {10, 18, 12, 122});
+    // Soft warm vignette over the sunlit meadow so the title & board pop naturally
+    DrawRectangle(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT, {10, 18, 10, 88});
 
-    float panelW = 592.f;
-    float panelH = 506.f;
+    // ---- Open-air handcrafted title ----
+    string title = "COILS.IO";
+    int titleSize = 64;
+    int tw = MeasureText(title.c_str(), titleSize);
+    int tx = WINDOW_WIDTH / 2 - tw / 2;
+    int ty = 48;
+
+    // Thick dark wood outline + shadow behind title
+    DrawText(title.c_str(), tx + 4, ty + 6, titleSize, {14, 24, 14, 210});
+    DrawText(title.c_str(), tx - 2, ty, titleSize, {24, 42, 22, 255});
+    DrawText(title.c_str(), tx + 2, ty, titleSize, {24, 42, 22, 255});
+    DrawText(title.c_str(), tx, ty - 2, titleSize, {24, 42, 22, 255});
+    DrawText(title.c_str(), tx, ty + 2, titleSize, {24, 42, 22, 255});
+    DrawText(title.c_str(), tx, ty, titleSize, {246, 234, 186, 255});
+
+    // Flanking bobbing apple & golden fruit sprites from the real game assets
+    float bobL = sinf(totalTime * 2.8f) * 4.f;
+    float bobR = sinf(totalTime * 2.8f + 1.6f) * 4.f;
+    Rectangle aSrc = {0.f, 0.f, static_cast<float>(appleTex.width), static_cast<float>(appleTex.height)};
+    Rectangle bSrc = {0.f, 0.f, static_cast<float>(bonusTex.width), static_cast<float>(bonusTex.height)};
+    DrawTexturePro(appleTex, aSrc, {static_cast<float>(tx - 54), static_cast<float>(ty + 10) + bobL, 42.f, 42.f}, {0, 0}, -8.f, WHITE);
+    DrawTexturePro(bonusTex, bSrc, {static_cast<float>(tx + tw + 14), static_cast<float>(ty + 10) + bobR, 42.f, 42.f}, {0, 0}, 8.f, WHITE);
+
+    // Compact Best Score badge right below the title
+    string bestTxt = "BEST  " + IntToStr(highScore);
+    int bwBest = MeasureText(bestTxt.c_str(), 18) + 34;
+    Rectangle bestPill = {(WINDOW_WIDTH - bwBest) * 0.5f, 126.f, static_cast<float>(bwBest), 30.f};
+    DrawRectangleRounded({bestPill.x, bestPill.y + 3.f, bestPill.width, bestPill.height}, 0.8f, 8, {0, 0, 0, 95});
+    DrawRectangleRounded(bestPill, 0.8f, 8, {36, 44, 30, 238});
+    DrawRectangleRoundedLinesEx(bestPill, 0.8f, 8, 1.5f, {206, 174, 96, 230});
+    DrawText(bestTxt.c_str(), static_cast<int>(bestPill.x) + 17, static_cast<int>(bestPill.y) + 6, 18, {248, 224, 134, 255});
+
+    // ---- Carved wooden/brass garden panel ----
+    float panelW = 540.f;
+    float panelH = 442.f;
     float px = (WINDOW_WIDTH - panelW) * 0.5f;
-    float py = (WINDOW_HEIGHT - panelH) * 0.5f + 4.f;
+    float py = 178.f;
     Rectangle panel = {px, py, panelW, panelH};
 
-    DrawRectangleRounded({px + 6.f, py + 10.f, panelW, panelH}, 0.06f, 12, {0, 0, 0, 125});
-    DrawRectangleRounded(panel, 0.06f, 12, {20, 30, 22, 232});
-    DrawRectangleRoundedLinesEx(panel, 0.06f, 12, 2.f, {92, 146, 86, 175});
-    DrawRectangleRounded({px + 28.f, py + 12.f, panelW - 56.f, 4.f}, 0.8f, 6, {88, 194, 102, 180});
+    DrawRectangleRounded({px + 4.f, py + 9.f, panelW, panelH}, 0.04f, 8, {0, 0, 0, 140});
+    DrawRectangleRounded(panel, 0.04f, 8, {32, 38, 28, 246});
+    DrawRectangleRoundedLinesEx(panel, 0.04f, 8, 4.f, {74, 58, 38, 255});
+    DrawRectangleRoundedLinesEx({px + 5.f, py + 5.f, panelW - 10.f, panelH - 10.f}, 0.035f, 8, 1.4f, {192, 162, 92, 155});
 
-    string title = "Coils.IO";
-    int tw = MeasureText(title.c_str(), 42);
-    DrawText(title.c_str(), WINDOW_WIDTH / 2 - tw / 2 + 2, static_cast<int>(py) + 26, 42, {0, 0, 0, 165});
-    DrawText(title.c_str(), WINDOW_WIDTH / 2 - tw / 2, static_cast<int>(py) + 24, 42, {166, 240, 138, 255});
+    // Corner brass rivets
+    const float rx[2] = {px + 14.f, px + panelW - 14.f};
+    const float ry[2] = {py + 14.f, py + panelH - 14.f};
+    for (int i = 0; i < 2; i++) {
+        for (int j = 0; j < 2; j++) {
+            DrawCircle(static_cast<int>(rx[i]), static_cast<int>(ry[j]), 4.f, {92, 72, 38, 255});
+            DrawCircle(static_cast<int>(rx[i]), static_cast<int>(ry[j]), 2.6f, {206, 174, 102, 255});
+        }
+    }
 
-    float colX = px + 44.f;
-    float colW = panelW - 88.f;
+    float colX = px + 40.f;
+    float colW = panelW - 80.f;
     float gap = 12.f;
     float halfW = (colW - gap) * 0.5f;
-    float y = py + 82.f;
+    float y = py + 28.f;
 
     HandleMenuTextInput();
     DrawPlayerMenuSection(colX, y, colW, gap);
     DrawDifficultyRow(colX, y, colW, gap);
     DrawMenuToggles(colX, y, halfW, gap);
 
-    string legend = "Orchard Apple: +10   |   Golden Fruit: +30 (timed)   |   Combos multiply!";
-    DrawText(legend.c_str(), WINDOW_WIDTH / 2 - MeasureText(legend.c_str(), 13) / 2,
-             static_cast<int>(y), 13, {186, 206, 182, 210});
-    y += 28.f;
-
-    bool clickedStart = DrawGlassButton({WINDOW_WIDTH * 0.5f - 145.f, y, 290.f, 54.f},
-                                        "START GAME", {44, 152, 74, 255}, 23, true);
-    if (clickedStart || IsKeyPressed(KEY_ENTER)) {
+    // Bold Play button
+    Rectangle playRect = {WINDOW_WIDTH * 0.5f - 125.f, y + 6.f, 250.f, 52.f};
+    DrawBevelButton(playRect, "PLAY", {64, 146, 68, 255}, {34, 86, 38, 255}, {252, 250, 240, 255}, 26, true);
+    if ((CheckCollisionPointRec(GetMousePosition(), playRect) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) ||
+        IsKeyPressed(KEY_ENTER)) {
         uiStartGame = true;
     }
+
+    // ---- Compact fruit & key legend bar beneath the board ----
+    float legW = 460.f;
+    Rectangle leg = {(WINDOW_WIDTH - legW) * 0.5f, py + panelH + 22.f, legW, 38.f};
+    DrawRectangleRounded(leg, 0.5f, 8, {18, 26, 16, 195});
+    DrawRectangleRoundedLinesEx(leg, 0.5f, 8, 1.f, {168, 152, 104, 110});
+
+    float lx = leg.x + 26.f;
+    float ly = leg.y + 8.f;
+    DrawTexturePro(appleTex, aSrc, {lx, ly, 22.f, 22.f}, {0, 0}, 0.f, WHITE);
+    DrawText("+10", static_cast<int>(lx) + 27, static_cast<int>(ly) + 3, 16, {236, 236, 222, 255});
+
+    DrawTexturePro(bonusTex, bSrc, {lx + 86.f, ly, 22.f, 22.f}, {0, 0}, 0.f, WHITE);
+    DrawText("+30", static_cast<int>(lx) + 113, static_cast<int>(ly) + 3, 16, {246, 220, 128, 255});
+
+    DrawText("WASD / Arrows  ·  P Pause", static_cast<int>(lx) + 178, static_cast<int>(ly) + 4, 15, {204, 214, 196, 230});
+
+    string enterHint = "Press Enter to start";
+    DrawText(enterHint.c_str(), WINDOW_WIDTH / 2 - MeasureText(enterHint.c_str(), 13) / 2,
+             static_cast<int>(leg.y + leg.height) + 12, 13, {232, 234, 218, 185});
 }
 
 // ============================================================================
@@ -1095,8 +1223,10 @@ void RenderGameFrame() {
     ClearBackground({16, 24, 16, 255});
 
     if (gameScreen == SCREEN_MENU) {
-        // Static meadow background with drifting fireflies (no AI snake)
-        DrawTexture(boardTex, 0, HUD_HEIGHT, WHITE);
+        // Full-window meadow background with drifting fireflies (no AI snake)
+        Rectangle src = {0.f, 0.f, static_cast<float>(boardTex.width), static_cast<float>(boardTex.height)};
+        Rectangle dst = {0.f, 0.f, static_cast<float>(WINDOW_WIDTH), static_cast<float>(WINDOW_HEIGHT)};
+        DrawTexturePro(boardTex, src, dst, {0.f, 0.f}, 0.f, WHITE);
         DrawDappledSunlight();
         DrawMenuOverlay();
         EndDrawing();

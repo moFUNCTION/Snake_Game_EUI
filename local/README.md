@@ -6,18 +6,18 @@ The code is kept simple and sticks to what we took in C-CS111 as much as possibl
 
 ## What's in the game
 - Single-player Snake with smooth movement and small animations (tongue, blinking eyes, mouth opening near food, and food bulges).
-- 3 snake skins: Emerald Viper, Golden Python, and Crimson Coral.
-- 3 difficulty levels: Easy, Normal, and Hard.
+- 3 snake skins with live mini previews on the menu: Emerald Viper, Golden Python, and Crimson Coral.
+- 3 speed settings: Easy, Normal, and Hard.
 - Optional rock obstacles (`0`, `1`, `6`, or `12`).
 - Normal apples (`+10`) and timed golden fruits (`+30`), plus combos when you eat quickly.
-- High score saved automatically in `highscore.txt`.
-- Built-in sound effects that you can turn on or off from the menu.
+- High score saved automatically in `highscore.txt` (shown in the `BEST` badge on the menu and in the HUD).
+- Built-in sound effects with a mute toggle button on the menu.
 
 ## Controls
 - `W`, `A`, `S`, `D` or Arrow Keys — move
 - `P` or `Space` — pause / resume
 - `X` — end the current round
-- `Enter` — start the game / play again
+- `Enter` — hit Play on the menu / play again on game over
 
 ## Project files
 - `main.cpp` — opens the window and runs the main game loop.

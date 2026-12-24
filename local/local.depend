@@ -34,7 +34,7 @@
 	<cstring>
 	<fstream>
 
-1798137235 source:d:\snake-game-seif\local\game_renderer.cpp
+1798143320 source:d:\snake-game-seif\local\game_renderer.cpp
 	"game_renderer.h"
 	"game_logic.h"
 	"game_assets.h"
