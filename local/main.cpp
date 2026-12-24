@@ -49,7 +49,7 @@ int main() {
 
     // Create the game window
     SetConfigFlags(FLAG_MSAA_4X_HINT);
-    InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "Serpent Meadow - Snake");
+    InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "Coils.IO");
     SetTargetFPS(60);
 
     // Load textures, sounds, and starting game state

@@ -958,7 +958,7 @@ void DrawMenuOverlay() {
     DrawRectangleRoundedLinesEx(panel, 0.06f, 12, 2.f, {92, 146, 86, 175});
     DrawRectangleRounded({px + 28.f, py + 12.f, panelW - 56.f, 4.f}, 0.8f, 6, {88, 194, 102, 180});
 
-    string title = "SERPENT MEADOW";
+    string title = "Coils.IO";
     int tw = MeasureText(title.c_str(), 42);
     DrawText(title.c_str(), WINDOW_WIDTH / 2 - tw / 2 + 2, static_cast<int>(py) + 26, 42, {0, 0, 0, 165});
     DrawText(title.c_str(), WINDOW_WIDTH / 2 - tw / 2, static_cast<int>(py) + 24, 42, {166, 240, 138, 255});
