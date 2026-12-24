@@ -1,66 +1,62 @@
-#pragma once
+#ifndef GAME_ASSETS_H
+#define GAME_ASSETS_H
 
 #include "raylib.h"
 #include "game_logic.h"
 
 // ============================================================================
-// Snake Color Theme (one palette per skin)
+// 1. Snake Color Theme Parallel Arrays (indexed by skinId 0..2)
 // ============================================================================
 
-struct SnakePalette {
-    const char* name;
-    Color bodyBase;       // Main back scale color
-    Color bodyDark;       // Side shadow / deep scale edge
-    Color bodyLight;      // Highlighted upper ridge color
-    Color belly;          // Underbelly cream color
-    Color patternDark;    // Dark saddle stripe color
-    Color patternAccent;  // Secondary highlight stripe color
-    Color headBase;       // Head top base color
-    Color headMark;       // Crown mark on top of head
-    Color irisColor;      // Eye iris color
-    Color pupilColor;     // Eye vertical pupil color
-    Color tongueColor;    // Forked tongue color
-    Color swatchColor;    // Color shown on menu/HUD badges
-};
+extern const Color palBodyBase[SKIN_COUNT];
+extern const Color palBodyDark[SKIN_COUNT];
+extern const Color palBodyLight[SKIN_COUNT];
+extern const Color palBelly[SKIN_COUNT];
+extern const Color palPatternDark[SKIN_COUNT];
+extern const Color palPatternAccent[SKIN_COUNT];
+extern const Color palHeadBase[SKIN_COUNT];
+extern const Color palHeadMark[SKIN_COUNT];
+extern const Color palIris[SKIN_COUNT];
+extern const Color palPupil[SKIN_COUNT];
+extern const Color palTongue[SKIN_COUNT];
+extern const Color palSwatch[SKIN_COUNT];
 
 // ============================================================================
-// All Loaded Textures and Sound Effects
+// 2. Loaded Textures and Sound Effects
 // ============================================================================
 
-struct GameAssets {
-    bool texturesLoaded = false;
-    bool audioReady = false;
+extern bool texturesLoaded;
+extern bool audioReady;
 
-    // Generated textures (no external image files needed)
-    Texture2D boardTex = {0};
-    Texture2D rockTex = {0};
-    Texture2D appleTex = {0};
-    Texture2D bonusTex = {0};
-    Texture2D glowTex = {0};
-    Texture2D shadowTex = {0};
-    Texture2D scaleTex = {0};
+extern Texture2D boardTex;
+extern Texture2D rockTex;
+extern Texture2D appleTex;
+extern Texture2D bonusTex;
+extern Texture2D glowTex;
+extern Texture2D shadowTex;
+extern Texture2D scaleTex;
 
-    // Generated sound effects (no external audio files needed)
-    Sound sfxEat = {0};
-    Sound sfxBonus = {0};
-    Sound sfxCrash = {0};
-    Sound sfxClick = {0};
-    Sound sfxStart = {0};
-    Sound sfxBonusSpawn = {0};
-    Sound sfxWin = {0};
-};
+extern Sound sfxEat;
+extern Sound sfxBonus;
+extern Sound sfxCrash;
+extern Sound sfxClick;
+extern Sound sfxStart;
+extern Sound sfxBonusSpawn;
+extern Sound sfxWin;
 
-// Palette lookup
-const SnakePalette& GetSnakePalette(SnakeSkinId skinId);
+// Safe palette index helper
+int ValidSkinIndex(int skinId);
 
 // Load and free all textures and sounds
-GameAssets LoadGameAssets();
-void UnloadGameAssets(GameAssets& assets);
+void LoadGameAssets();
+void UnloadGameAssets();
 
 // Safe sound playback functions
-void PlayEatSound(const GameAssets& assets, bool enabled, bool isBonus, int comboCount);
-void PlayCrashSound(const GameAssets& assets, bool enabled);
-void PlayClickSound(const GameAssets& assets, bool enabled);
-void PlayStartSound(const GameAssets& assets, bool enabled);
-void PlayBonusSpawnSound(const GameAssets& assets, bool enabled);
-void PlayWinSound(const GameAssets& assets, bool enabled);
+void PlayEatSound(bool enabled, bool isBonus, int comboCount);
+void PlayCrashSound(bool enabled);
+void PlayClickSound(bool enabled);
+void PlayStartSound(bool enabled);
+void PlayBonusSpawnSound(bool enabled);
+void PlayWinSound(bool enabled);
+
+#endif

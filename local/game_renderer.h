@@ -1,17 +1,15 @@
-#pragma once
+#ifndef GAME_RENDERER_H
+#define GAME_RENDERER_H
 
-#include "game_logic.h"
-#include "game_assets.h"
-
-// Button/keyboard actions returned by the renderer each frame
-struct UIActions {
-    bool startGame = false;
-    bool playAgain = false;
-    bool backToMenu = false;
-    bool togglePause = false;
-    bool modeChanged = false;
-    bool clickedUI = false;
-};
+// Button/keyboard action flags set by RenderGameFrame each frame
+extern bool uiStartGame;
+extern bool uiPlayAgain;
+extern bool uiBackToMenu;
+extern bool uiTogglePause;
+extern bool uiModeChanged;
+extern bool uiClicked;
 
 // Draws the entire frame (board, snakes, food, effects, HUD, and menus)
-UIActions RenderGameFrame(GameState& state, const GameAssets& assets);
+void RenderGameFrame();
+
+#endif

@@ -7,56 +7,53 @@
 #include <ctime>
 
 // Plays any sounds triggered during the latest game update
-static void HandleSoundEvents(const GameState& state, const GameAssets& assets) {
-    if (state.soundEvents.ateBonus) {
-        PlayEatSound(assets, state.soundEnabled, true, state.soundEvents.ateCombo);
-    } else if (state.soundEvents.ateNormal) {
-        PlayEatSound(assets, state.soundEnabled, false, state.soundEvents.ateCombo);
+void HandleSoundEvents() {
+    if (evAteBonus) {
+        PlayEatSound(soundEnabled, true, evAteCombo);
+    } else if (evAteNormal) {
+        PlayEatSound(soundEnabled, false, evAteCombo);
     }
 
-    if (state.soundEvents.bonusSpawned) {
-        PlayBonusSpawnSound(assets, state.soundEnabled);
+    if (evBonusSpawned) {
+        PlayBonusSpawnSound(soundEnabled);
     }
 
-    if (state.soundEvents.matchWon) {
-        PlayWinSound(assets, state.soundEnabled);
-    } else if (state.soundEvents.crashed) {
-        PlayCrashSound(assets, state.soundEnabled);
+    if (evMatchWon) {
+        PlayWinSound(soundEnabled);
+    } else if (evCrashed) {
+        PlayCrashSound(soundEnabled);
     }
 }
 
 // Responds to menu, pause, and game-over buttons clicked in the last frame
-static void HandleUIActions(GameState& state, const GameAssets& assets, const UIActions& actions) {
-    if (actions.clickedUI) {
-        PlayClickSound(assets, state.soundEnabled);
+void HandleUIActions() {
+    if (uiClicked) {
+        PlayClickSound(soundEnabled);
     }
 
-    if (actions.modeChanged) {
-        StartNewRound(state, true);
-        state.screen = SCREEN_MENU;
+    if (uiModeChanged) {
+        StartNewRound(true);
+        gameScreen = SCREEN_MENU;
     }
 
-    if (actions.startGame) {
-        PlayStartSound(assets, state.soundEnabled);
-        StartNewRound(state, false);
-    } else if (actions.playAgain) {
-        PlayStartSound(assets, state.soundEnabled);
-        StartNewRound(state, false);
-    } else if (actions.backToMenu) {
-        StartNewRound(state, true);
-        state.screen = SCREEN_MENU;
-    } else if (actions.togglePause) {
-        if (state.screen == SCREEN_PLAYING) {
-            state.screen = SCREEN_PAUSED;
-        } else if (state.screen == SCREEN_PAUSED) {
-            state.screen = SCREEN_PLAYING;
+    if (uiStartGame || uiPlayAgain) {
+        PlayStartSound(soundEnabled);
+        StartNewRound(false);
+    } else if (uiBackToMenu) {
+        StartNewRound(true);
+        gameScreen = SCREEN_MENU;
+    } else if (uiTogglePause) {
+        if (gameScreen == SCREEN_PLAYING) {
+            gameScreen = SCREEN_PAUSED;
+        } else if (gameScreen == SCREEN_PAUSED) {
+            gameScreen = SCREEN_PLAYING;
         }
     }
 }
 
 int main() {
     // Seed random number generator once at startup
-    srand((unsigned int)time(nullptr));
+    srand(static_cast<unsigned int>(time(0)));
 
     // Create the game window
     SetConfigFlags(FLAG_MSAA_4X_HINT);
@@ -64,23 +61,22 @@ int main() {
     SetTargetFPS(60);
 
     // Load textures, sounds, and starting game state
-    GameAssets assets = LoadGameAssets();
-    GameState state;
-    InitGameState(state);
+    LoadGameAssets();
+    InitGameState();
 
     // Main game loop: Update -> Play Sounds -> Draw -> Handle UI
     while (!WindowShouldClose()) {
         float dt = MinFloat(GetFrameTime(), 0.05f);
 
-        UpdateGame(state, dt);
-        HandleSoundEvents(state, assets);
+        UpdateGame(dt);
+        HandleSoundEvents();
 
-        UIActions actions = RenderGameFrame(state, assets);
-        HandleUIActions(state, assets, actions);
+        RenderGameFrame();
+        HandleUIActions();
     }
 
     // Free loaded resources before closing
-    UnloadGameAssets(assets);
+    UnloadGameAssets();
     CloseWindow();
     return 0;
 }
