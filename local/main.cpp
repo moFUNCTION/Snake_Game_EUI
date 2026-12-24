@@ -18,9 +18,7 @@ void HandleSoundEvents() {
         PlayBonusSpawnSound(soundEnabled);
     }
 
-    if (evMatchWon) {
-        PlayWinSound(soundEnabled);
-    } else if (evCrashed) {
+    if (evCrashed) {
         PlayCrashSound(soundEnabled);
     }
 }
@@ -31,16 +29,10 @@ void HandleUIActions() {
         PlayClickSound(soundEnabled);
     }
 
-    if (uiModeChanged) {
-        StartNewRound(true);
-        gameScreen = SCREEN_MENU;
-    }
-
     if (uiStartGame || uiPlayAgain) {
         PlayStartSound(soundEnabled);
-        StartNewRound(false);
+        StartNewRound();
     } else if (uiBackToMenu) {
-        StartNewRound(true);
         gameScreen = SCREEN_MENU;
     } else if (uiTogglePause) {
         if (gameScreen == SCREEN_PLAYING) {
@@ -57,7 +49,7 @@ int main() {
 
     // Create the game window
     SetConfigFlags(FLAG_MSAA_4X_HINT);
-    InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "Serpent Meadow - 1P & 2P Snake");
+    InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "Serpent Meadow - Snake");
     SetTargetFPS(60);
 
     // Load textures, sounds, and starting game state

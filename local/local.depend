@@ -1,5 +1,5 @@
 # depslib dependency file v1.0
-1798023545 source:d:\snake-game-seif\local\main.cpp
+1798117018 source:d:\snake-game-seif\local\main.cpp
 	"raylib.h"
 	"game_logic.h"
 	"game_assets.h"
@@ -11,32 +11,32 @@
 	<stdarg.h>
 	<stdbool.h>
 
-1798023544 d:\snake-game-seif\local\game_logic.h
+1798117084 d:\snake-game-seif\local\game_logic.h
 	"raylib.h"
 	<string>
 
-1798023545 d:\snake-game-seif\local\game_assets.h
+1798116925 d:\snake-game-seif\local\game_assets.h
 	"raylib.h"
 	"game_logic.h"
 
-1798023545 d:\snake-game-seif\local\game_renderer.h
-	"game_logic.h"
-	"game_assets.h"
+1798116925 d:\snake-game-seif\local\game_renderer.h
 
-1798023639 source:d:\snake-game-seif\local\game_assets.cpp
+1798117018 source:d:\snake-game-seif\local\game_assets.cpp
 	"game_assets.h"
 	<cmath>
 	<cstdlib>
 
-1798023837 source:d:\snake-game-seif\local\game_logic.cpp
+1798117084 source:d:\snake-game-seif\local\game_logic.cpp
 	"game_logic.h"
 	<cmath>
 	<cstdlib>
 	<cstring>
 	<fstream>
 
-1798023714 source:d:\snake-game-seif\local\game_renderer.cpp
+1798117019 source:d:\snake-game-seif\local\game_renderer.cpp
 	"game_renderer.h"
+	"game_logic.h"
+	"game_assets.h"
 	<cmath>
 	<cstring>
 	<string>

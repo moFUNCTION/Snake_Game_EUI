@@ -42,7 +42,6 @@ extern Sound sfxCrash;
 extern Sound sfxClick;
 extern Sound sfxStart;
 extern Sound sfxBonusSpawn;
-extern Sound sfxWin;
 
 // Safe palette index helper
 int ValidSkinIndex(int skinId);
@@ -57,6 +56,5 @@ void PlayCrashSound(bool enabled);
 void PlayClickSound(bool enabled);
 void PlayStartSound(bool enabled);
 void PlayBonusSpawnSound(bool enabled);
-void PlayWinSound(bool enabled);
 
 #endif

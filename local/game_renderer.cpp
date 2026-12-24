@@ -16,7 +16,6 @@ bool uiStartGame = false;
 bool uiPlayAgain = false;
 bool uiBackToMenu = false;
 bool uiTogglePause = false;
-bool uiModeChanged = false;
 bool uiClicked = false;
 
 const float RAD2DEG_F = 57.2957795f;
@@ -157,24 +156,24 @@ bool DrawGlassButton(Rectangle rect, string text, Color baseColor, int fontSize,
 // 3. Smooth Snake Spine Builder
 // ============================================================================
 
-void FillControlPoints(int p) {
+void FillControlPoints() {
     float prog = moveProgress;
-    for (int i = 0; i < snakeLen[p]; i++) {
+    for (int i = 0; i < snakeLen; i++) {
         float ax = 0.f;
         float ay = 0.f;
         float bx = 0.f;
         float by = 0.f;
-        GridToWorldCenter(snakePrevX[p][i], snakePrevY[p][i], ax, ay);
-        GridToWorldCenter(snakeX[p][i], snakeY[p][i], bx, by);
+        GridToWorldCenter(snakePrevX[i], snakePrevY[i], ax, ay);
+        GridToWorldCenter(snakeX[i], snakeY[i], bx, by);
         ctrlX[i] = ax + (bx - ax) * prog;
         ctrlY[i] = ay + (by - ay) * prog;
     }
 
     // Small head bounce back right after crashing
-    if (!snakeAlive[p] && deathTimer < 0.45f) {
+    if (!snakeAlive && deathTimer < 0.45f) {
         float recoil = sinf(deathTimer * 28.f) * expf(-deathTimer * 6.5f) * 4.5f;
-        ctrlX[0] -= cosf(snakeDeathAngle[p]) * recoil;
-        ctrlY[0] -= sinf(snakeDeathAngle[p]) * recoil;
+        ctrlX[0] -= cosf(snakeDeathAngle) * recoil;
+        ctrlY[0] -= sinf(snakeDeathAngle) * recoil;
     }
 }
 
@@ -248,9 +247,8 @@ void ComputeSpineDirectionsAndLength(int fallbackDir) {
     }
 }
 
-void ApplySlitherAndThickness(int p) {
-    float maxSeg = static_cast<float>(snakeLen[p] - 1);
-    float phaseOffset = p * 1.9f;
+void ApplySlitherAndThickness() {
+    float maxSeg = static_cast<float>(snakeLen - 1);
 
     for (int i = 0; i < spineCount; i++) {
         float seg = spineSegIdx[i];
@@ -258,7 +256,7 @@ void ApplySlitherAndThickness(int p) {
         // Gentle side-to-side wave damped near head and tail tip
         float headDamp = SmoothStep(0.05f, 1.85f, seg);
         float tailDamp = SmoothStep(maxSeg, maxSeg - 1.4f, seg);
-        float slither = sinf(spineArc[i] * 0.048f - slitherPhase * 2.f * PI_F + phaseOffset)
+        float slither = sinf(spineArc[i] * 0.048f - slitherPhase * 2.f * PI_F)
                       * 3.1f * headDamp * tailDamp;
         spineX[i] += spineNormX[i] * slither;
         spineY[i] += spineNormY[i] * slither;
@@ -281,9 +279,9 @@ void ApplySlitherAndThickness(int p) {
 
         // Swell around recently eaten apples moving down the body
         for (int b = 0; b < MAX_BULGES; b++) {
-            if (!bulgeActive[p][b]) continue;
-            float dist = seg - bulgeProgress[p][b];
-            float swell = expf(-(dist * dist) / 0.72f) * 4.8f * bulgeStrength[p][b];
+            if (!bulgeActive[b]) continue;
+            float dist = seg - bulgeProgress[b];
+            float swell = expf(-(dist * dist) / 0.72f) * 4.8f * bulgeStrength[b];
             r += swell;
         }
 
@@ -310,11 +308,11 @@ void ApplySlitherAndThickness(int p) {
     }
 }
 
-void BuildSnakeSpine(int p) {
-    FillControlPoints(p);
-    SampleSmoothSpine(snakeLen[p]);
-    ComputeSpineDirectionsAndLength(snakeDir[p]);
-    ApplySlitherAndThickness(p);
+void BuildSnakeSpine() {
+    FillControlPoints();
+    SampleSmoothSpine(snakeLen);
+    ComputeSpineDirectionsAndLength(snakeDir);
+    ApplySlitherAndThickness();
 }
 
 // ============================================================================
@@ -342,11 +340,11 @@ void DrawHeadBaseShape(Vector2 pos, float angle, float expand, Color col) {
     );
 }
 
-void DrawSnakeTongue(int p, Vector2 pos, float angle, int skin) {
-    if (snakeTongueExtend[p] <= 0.02f) return;
+void DrawSnakeTongue(Vector2 pos, float angle, int skin) {
+    if (snakeTongueExtend <= 0.02f) return;
 
-    float ext = snakeTongueExtend[p] * 22.f;
-    float wiggle = sinf(totalTime * 44.f + p * 1.3f) * 2.2f * snakeTongueExtend[p];
+    float ext = snakeTongueExtend * 22.f;
+    float wiggle = sinf(totalTime * 44.f) * 2.2f * snakeTongueExtend;
     Vector2 base = TransformPoint(pos, {15.5f, 0.f}, angle);
     Vector2 mid = TransformPoint(pos, {15.5f + ext * 0.58f, wiggle * 0.55f}, angle);
     Vector2 forkBase = TransformPoint(pos, {15.5f + ext * 0.78f, wiggle}, angle);
@@ -363,10 +361,10 @@ void DrawSnakeTongue(int p, Vector2 pos, float angle, int skin) {
     DrawLineEx(forkBase, tipR, 1.3f, tongueCol);
 }
 
-void DrawSnakeMouth(int p, Vector2 pos, float angle) {
-    if (snakeMouthOpen[p] <= 0.05f) return;
+void DrawSnakeMouth(Vector2 pos, float angle) {
+    if (snakeMouthOpen <= 0.05f) return;
 
-    float gape = snakeMouthOpen[p] * 7.5f;
+    float gape = snakeMouthOpen * 7.5f;
     Vector2 mBack = TransformPoint(pos, {4.f, 0.f}, angle);
     Vector2 mTop = TransformPoint(pos, {17.5f, -gape * 0.85f}, angle);
     Vector2 mBot = TransformPoint(pos, {17.5f, gape * 0.85f}, angle);
@@ -376,7 +374,7 @@ void DrawSnakeMouth(int p, Vector2 pos, float angle) {
                  TransformPoint(pos, {15.f, -gape * 0.45f}, angle),
                  {185, 52, 68, 255});
 
-    if (snakeMouthOpen[p] > 0.28f) {
+    if (snakeMouthOpen > 0.28f) {
         DrawTriangle(TransformPoint(pos, {12.5f, -gape * 0.55f}, angle),
                      TransformPoint(pos, {14.8f, -gape * 0.12f}, angle),
                      TransformPoint(pos, {15.8f, -gape * 0.72f}, angle), RAYWHITE);
@@ -416,21 +414,21 @@ void DrawSnakeHeadDetails(Vector2 pos, float angle, float angleDeg, int skin) {
     DrawCircleV(TransformPoint(pos, {15.5f, 3.2f}, angle), 1.35f, {14, 18, 14, 225});
 }
 
-void DrawSnakeEyes(int p, Vector2 pos, float angle, int skin, Color contour) {
+void DrawSnakeEyes(Vector2 pos, float angle, int skin, Color contour) {
     const float eyeOffsets[2] = {-7.6f, 7.6f};
     for (int e = 0; e < 2; e++) {
         Vector2 eyePos = TransformPoint(pos, {6.6f, eyeOffsets[e]}, angle);
         DrawCircleV(eyePos, 5.1f, contour);
         DrawCircleV(TransformPoint(pos, {6.8f, eyeOffsets[e] * 0.88f}, angle), 4.8f, palBodyDark[skin]);
 
-        if (!snakeAlive[p]) {
+        if (!snakeAlive) {
             // X-shaped knocked-out eyes
             DrawCircleV(eyePos, 4.0f, BlendColor(palIris[skin], GRAY, 0.35f));
             DrawLineEx(TransformPoint(eyePos, {-2.2f, -2.2f}, angle),
                        TransformPoint(eyePos, {2.2f, 2.2f}, angle), 1.8f, palPupil[skin]);
             DrawLineEx(TransformPoint(eyePos, {-2.2f, 2.2f}, angle),
                        TransformPoint(eyePos, {2.2f, -2.2f}, angle), 1.8f, palPupil[skin]);
-        } else if (snakeBlinkAmount[p] > 0.65f) {
+        } else if (snakeBlinkAmount > 0.65f) {
             // Closed blinking eyelid
             DrawCircleV(eyePos, 4.1f, palHeadBase[skin]);
             DrawLineEx(TransformPoint(eyePos, {-3.4f, 0.f}, angle),
@@ -445,8 +443,8 @@ void DrawSnakeEyes(int p, Vector2 pos, float angle, int skin, Color contour) {
             DrawCircleV(TransformPoint(eyePos, {1.4f, -1.5f}, angle), 1.25f, WHITE);
             DrawCircleV(TransformPoint(eyePos, {-1.1f, 1.3f}, angle), 0.7f, {255, 255, 255, 190});
 
-            if (snakeBlinkAmount[p] > 0.05f) {
-                float lidR = 4.2f * snakeBlinkAmount[p];
+            if (snakeBlinkAmount > 0.05f) {
+                float lidR = 4.2f * snakeBlinkAmount;
                 float lidOffset = 4.f - lidR;
                 if (e == 0) lidOffset = -4.f + lidR;
                 DrawCircleV(TransformPoint(eyePos, {0.f, lidOffset}, angle), lidR, palHeadBase[skin]);
@@ -455,37 +453,19 @@ void DrawSnakeEyes(int p, Vector2 pos, float angle, int skin, Color contour) {
     }
 }
 
-void DrawVersusPlayerTag(int p, Vector2 pos, int skin) {
-    if (gameMode != MODE_VERSUS || gameScreen != SCREEN_PLAYING || roundElapsed >= 4.0f) {
-        return;
-    }
-
-    float alphaF = 1.f - SmoothStep(2.6f, 4.0f, roundElapsed);
-    unsigned char a = static_cast<unsigned char>(alphaF * 235.f);
-    string tag = "P2";
-    if (p == 0) tag = "P1";
-
-    int tw = MeasureText(tag.c_str(), 12);
-    Rectangle pill = {pos.x - tw * 0.5f - 6.f, pos.y - 34.f, tw + 12.f, 17.f};
-    DrawRectangleRounded(pill, 0.7f, 6, {16, 22, 16, static_cast<unsigned char>(alphaF * 190.f)});
-    DrawRectangleRoundedLinesEx(pill, 0.7f, 6, 1.2f, WithAlpha(palSwatch[skin], a));
-    DrawText(tag.c_str(), static_cast<int>(pill.x + 6.f), static_cast<int>(pill.y + 3.f), 12, WithAlpha(WHITE, a));
-}
-
-void DrawSnakeHead(int p, int skin) {
+void DrawSnakeHead(int skin) {
     Vector2 pos = {spineX[0], spineY[0]};
     float angle = atan2f(spineTanY[0], spineTanX[0]);
     float angleDeg = angle * RAD2DEG_F;
     Color contour = BlendColor(palBodyDark[skin], BLACK, 0.42f);
 
     DrawShadowSprite({pos.x + 5.f, pos.y + 7.f}, 44.f, 36.f, 0.50f);
-    DrawSnakeTongue(p, pos, angle, skin);
-    DrawSnakeMouth(p, pos, angle);
+    DrawSnakeTongue(pos, angle, skin);
+    DrawSnakeMouth(pos, angle);
     DrawHeadBaseShape(pos, angle, 2.0f, contour);
     DrawHeadBaseShape(pos, angle, 0.0f, palHeadBase[skin]);
     DrawSnakeHeadDetails(pos, angle, angleDeg, skin);
-    DrawSnakeEyes(p, pos, angle, skin, contour);
-    DrawVersusPlayerTag(p, pos, skin);
+    DrawSnakeEyes(pos, angle, skin, contour);
 }
 
 // ============================================================================
@@ -565,7 +545,7 @@ void DrawSnakeScales(int skin) {
     }
 }
 
-void DrawSnakeHighlightAndBulges(int p) {
+void DrawSnakeHighlightAndBulges() {
     // Glossy sunlit stripe along the snake's back
     for (int i = spineCount - 1; i > 0; i--) {
         Vector2 ha = {spineX[i] - spineRadius[i] * 0.34f, spineY[i] - spineRadius[i] * 0.38f};
@@ -578,8 +558,8 @@ void DrawSnakeHighlightAndBulges(int p) {
 
     // Soft highlight glow on moving food bulges
     for (int b = 0; b < MAX_BULGES; b++) {
-        if (!bulgeActive[p][b]) continue;
-        float target = bulgeProgress[p][b];
+        if (!bulgeActive[b]) continue;
+        float target = bulgeProgress[b];
         for (int i = 0; i < spineCount; i++) {
             if (fabsf(spineSegIdx[i] - target) < 0.16f) {
                 DrawGlowSprite({spineX[i] - 3.f, spineY[i] - 4.f},
@@ -590,20 +570,20 @@ void DrawSnakeHighlightAndBulges(int p) {
     }
 }
 
-void DrawRealisticSnake(int p) {
-    if (!snakeActive[p] || snakeLen[p] < 2) return;
+void DrawRealisticSnake() {
+    if (snakeLen < 2) return;
 
-    BuildSnakeSpine(p);
+    BuildSnakeSpine();
     if (spineCount < 2) return;
 
-    int skin = ValidSkinIndex(snakeSkin[p]);
+    int skin = ValidSkinIndex(snakeSkin);
     Color contour = BlendColor(palBodyDark[skin], BLACK, 0.42f);
 
     DrawSnakeShadow();
     DrawSnakeOutlineAndBase(skin, contour);
     DrawSnakeScales(skin);
-    DrawSnakeHighlightAndBulges(p);
-    DrawSnakeHead(p, skin);
+    DrawSnakeHighlightAndBulges();
+    DrawSnakeHead(skin);
 }
 
 // ============================================================================
@@ -616,8 +596,7 @@ void DrawObstacles() {
         float cy = 0.f;
         GridToWorldCenter(obsX[i], obsY[i], cx, cy);
 
-        bool bumped = (gameOver && deathTimer < 0.4f &&
-                       (snakeCrashedObs[0] == i || snakeCrashedObs[1] == i));
+        bool bumped = (gameOver && deathTimer < 0.4f && snakeCrashedObs == i);
         if (bumped) {
             cx += sinf(deathTimer * 52.f) * expf(-deathTimer * 8.f) * 4.5f;
         }
@@ -630,12 +609,12 @@ void DrawObstacles() {
     }
 }
 
-void DrawBonusFruitAura(int f, Vector2 drawPos, float popIn) {
+void DrawBonusFruitAura(Vector2 drawPos, float popIn) {
     float aura = 64.f + sinf(totalTime * 6.5f) * 10.f;
     DrawGlowSprite(drawPos, aura * popIn, {255, 215, 72, 130});
 
-    float totalSteps = MaxFloat(1.f, static_cast<float>(foodStepsTotal[f]));
-    float ratio = Clamp01(foodStepsLeft[f] / totalSteps);
+    float totalSteps = MaxFloat(1.f, static_cast<float>(foodStepsTotal));
+    float ratio = Clamp01(foodStepsLeft / totalSteps);
     Color ringCol = {255, 224, 96, 225};
     if (ratio < 0.25f) {
         ringCol = {255, 86, 66, 235};
@@ -651,62 +630,60 @@ void DrawBonusFruitAura(int f, Vector2 drawPos, float popIn) {
     }
 }
 
-void DrawFoodItems() {
-    for (int f = 0; f < MAX_FOODS; f++) {
-        if (!foodActive[f]) continue;
+void DrawFoodItem() {
+    if (!foodActive) return;
 
-        float cx = 0.f;
-        float cy = 0.f;
-        GridToWorldCenter(foodX[f], foodY[f], cx, cy);
-        bool isBonus = (foodType[f] == FOOD_BONUS);
+    float cx = 0.f;
+    float cy = 0.f;
+    GridToWorldCenter(foodX, foodY, cx, cy);
+    bool isBonus = (foodType == FOOD_BONUS);
 
-        float s = foodSpawnAnim[f];
-        float bounceScale = 1.f;
-        if (s < 1.f) {
-            bounceScale = 1.f + sinf(s * PI_F * 1.45f) * (1.f - s) * 0.45f;
-        }
-        float popIn = MinFloat(1.f, s * 1.35f) * bounceScale;
-
-        float bobRate = 3.4f;
-        float bobAmp = 1.5f;
-        float pulseAmp = 0.04f;
-        float pulseRate = 3.4f;
-        if (isBonus) {
-            bobRate = 5.2f;
-            bobAmp = 2.6f;
-            pulseAmp = 0.08f;
-            pulseRate = 6.0f;
-        }
-
-        float bob = sinf(totalTime * bobRate + f * 1.7f) * bobAmp;
-        float pulse = 1.f + sinf(totalTime * pulseRate + f * 1.7f) * pulseAmp;
-
-        float shadowScale = 1.f - (bob * 0.04f);
-        DrawShadowSprite({cx + 2.f, cy + 10.f},
-                         30.f * shadowScale * popIn, 16.f * shadowScale * popIn, 0.52f);
-
-        Vector2 drawPos = {cx, cy + bob};
-        if (isBonus) {
-            DrawBonusFruitAura(f, drawPos, popIn);
-        } else {
-            DrawGlowSprite(drawPos, 42.f * popIn, {255, 110, 82, 55});
-        }
-
-        Texture2D tex = appleTex;
-        float extraSize = 4.f;
-        float swayAmp = 3.5f;
-        if (isBonus) {
-            tex = bonusTex;
-            extraSize = 6.f;
-            swayAmp = 6.f;
-        }
-        float drawSize = (CELL_SIZE + extraSize) * popIn * pulse;
-        float swayDeg = sinf(totalTime * 2.8f + f * 1.4f) * swayAmp;
-
-        Rectangle src = {0.f, 0.f, static_cast<float>(tex.width), static_cast<float>(tex.height)};
-        Rectangle dst = {drawPos.x, drawPos.y, drawSize, drawSize};
-        DrawTexturePro(tex, src, dst, {drawSize * 0.5f, drawSize * 0.5f}, swayDeg, WHITE);
+    float s = foodSpawnAnim;
+    float bounceScale = 1.f;
+    if (s < 1.f) {
+        bounceScale = 1.f + sinf(s * PI_F * 1.45f) * (1.f - s) * 0.45f;
     }
+    float popIn = MinFloat(1.f, s * 1.35f) * bounceScale;
+
+    float bobRate = 3.4f;
+    float bobAmp = 1.5f;
+    float pulseAmp = 0.04f;
+    float pulseRate = 3.4f;
+    if (isBonus) {
+        bobRate = 5.2f;
+        bobAmp = 2.6f;
+        pulseAmp = 0.08f;
+        pulseRate = 6.0f;
+    }
+
+    float bob = sinf(totalTime * bobRate) * bobAmp;
+    float pulse = 1.f + sinf(totalTime * pulseRate) * pulseAmp;
+
+    float shadowScale = 1.f - (bob * 0.04f);
+    DrawShadowSprite({cx + 2.f, cy + 10.f},
+                     30.f * shadowScale * popIn, 16.f * shadowScale * popIn, 0.52f);
+
+    Vector2 drawPos = {cx, cy + bob};
+    if (isBonus) {
+        DrawBonusFruitAura(drawPos, popIn);
+    } else {
+        DrawGlowSprite(drawPos, 42.f * popIn, {255, 110, 82, 55});
+    }
+
+    Texture2D tex = appleTex;
+    float extraSize = 4.f;
+    float swayAmp = 3.5f;
+    if (isBonus) {
+        tex = bonusTex;
+        extraSize = 6.f;
+        swayAmp = 6.f;
+    }
+    float drawSize = (CELL_SIZE + extraSize) * popIn * pulse;
+    float swayDeg = sinf(totalTime * 2.8f) * swayAmp;
+
+    Rectangle src = {0.f, 0.f, static_cast<float>(tex.width), static_cast<float>(tex.height)};
+    Rectangle dst = {drawPos.x, drawPos.y, drawSize, drawSize};
+    DrawTexturePro(tex, src, dst, {drawSize * 0.5f, drawSize * 0.5f}, swayDeg, WHITE);
 }
 
 void DrawDappledSunlight() {
@@ -771,14 +748,15 @@ void DrawFX() {
 // 7. Top HUD Bar Drawing
 // ============================================================================
 
-void DrawBonusBar(int centerX, int foodIdx, float barW,
-                  string title, int titleFontSize, float barHeight) {
-    float totalSteps = MaxFloat(1.f, static_cast<float>(foodStepsTotal[foodIdx]));
-    float ratio = Clamp01(foodStepsLeft[foodIdx] / totalSteps);
-    DrawText(title.c_str(), centerX - MeasureText(title.c_str(), titleFontSize) / 2, 16,
-             titleFontSize, {255, 226, 102, 255});
+void DrawBonusBar(int centerX) {
+    float totalSteps = MaxFloat(1.f, static_cast<float>(foodStepsTotal));
+    float ratio = Clamp01(foodStepsLeft / totalSteps);
+    string title = "GOLDEN FRUIT +30";
+    DrawText(title.c_str(), centerX - MeasureText(title.c_str(), 14) / 2, 16,
+             14, {255, 226, 102, 255});
 
-    Rectangle bg = {centerX - barW * 0.5f, 38.f, barW, barHeight};
+    float barW = 190.f;
+    Rectangle bg = {centerX - barW * 0.5f, 38.f, barW, 11.f};
     DrawRectangleRounded(bg, 0.6f, 8, {42, 38, 24, 255});
 
     Color fillCol = {255, 206, 62, 255};
@@ -786,106 +764,6 @@ void DrawBonusBar(int centerX, int foodIdx, float barW,
 
     DrawRectangleRounded({bg.x + 2.f, bg.y + 2.f, (barW - 4.f) * ratio, bg.height - 4.f},
                          0.6f, 8, fillCol);
-}
-
-void DrawVersusHUD(int centerX, int bonusIdx) {
-    int skin1 = ValidSkinIndex(snakeSkin[0]);
-    int skin2 = ValidSkinIndex(snakeSkin[1]);
-
-    // Left: Player 1
-    DrawCircle(28, 36, 14, {34, 46, 34, 255});
-    DrawCircleLines(28, 36, 14, WithAlpha(palSwatch[skin1], 225));
-    DrawCircle(28, 36, 6, palSwatch[skin1]);
-    string p1Title = snakeName[0] + "  [WASD]";
-    DrawText(p1Title.c_str(), 50, 12, 16, {226, 238, 222, 255});
-
-    int f1 = static_cast<int>(26.f + snakeScorePulse[0] * 7.f);
-    Color s1Col = WHITE;
-    if (snakeScorePulse[0] > 0.1f) s1Col = {255, 232, 112, 255};
-    DrawText(IntToStr(snakeScore[0]).c_str(), 50, 34 - static_cast<int>(snakeScorePulse[0] * 3.f), f1, s1Col);
-
-    string w1 = "WINS: " + IntToStr(winCounts[0]);
-    DrawText(w1.c_str(), 126, 42, 14, WithAlpha(palSwatch[skin1], 235));
-    if (snakeCombo[0] >= 2 && snakeComboTimer[0] > 0.f) {
-        string c1 = "x" + IntToStr(snakeCombo[0]);
-        DrawText(c1.c_str(), 202, 40, 16, {255, 214, 86, 255});
-    }
-
-    // Center: bonus bar or VS badge
-    if (bonusIdx >= 0) {
-        DrawBonusBar(centerX, bonusIdx, 148.f, "GOLDEN +30", 13, 10.f);
-    } else {
-        DrawRectangleRounded({centerX - 30.f, 16.f, 60.f, 38.f}, 0.35f, 8, {34, 46, 36, 240});
-        DrawRectangleRoundedLinesEx({centerX - 30.f, 16.f, 60.f, 38.f}, 0.35f, 8, 1.5f,
-                                    {255, 218, 96, 160});
-        DrawText("VS", centerX - MeasureText("VS", 22) / 2, 24, 22, {255, 222, 104, 255});
-    }
-
-    // Right: Player 2
-    float rightEdge = WINDOW_WIDTH - 68.f;
-    DrawCircle(static_cast<int>(rightEdge) - 14, 36, 14, {34, 46, 34, 255});
-    DrawCircleLines(static_cast<int>(rightEdge) - 14, 36, 14, WithAlpha(palSwatch[skin2], 225));
-    DrawCircle(static_cast<int>(rightEdge) - 14, 36, 6, palSwatch[skin2]);
-
-    string p2Title = "[Arrows]  " + snakeName[1];
-    DrawText(p2Title.c_str(), static_cast<int>(rightEdge) - 36 - MeasureText(p2Title.c_str(), 16),
-             12, 16, {226, 238, 222, 255});
-
-    int f2 = static_cast<int>(26.f + snakeScorePulse[1] * 7.f);
-    string s2 = IntToStr(snakeScore[1]);
-    Color s2Col = WHITE;
-    if (snakeScorePulse[1] > 0.1f) s2Col = {255, 232, 112, 255};
-    DrawText(s2.c_str(), static_cast<int>(rightEdge) - 36 - MeasureText(s2.c_str(), f2),
-             34 - static_cast<int>(snakeScorePulse[1] * 3.f), f2, s2Col);
-
-    string w2 = "WINS: " + IntToStr(winCounts[1]);
-    DrawText(w2.c_str(), static_cast<int>(rightEdge) - 114 - MeasureText(w2.c_str(), 14),
-             42, 14, WithAlpha(palSwatch[skin2], 235));
-    if (snakeCombo[1] >= 2 && snakeComboTimer[1] > 0.f) {
-        string c2 = "x" + IntToStr(snakeCombo[1]);
-        DrawText(c2.c_str(), static_cast<int>(rightEdge) - 190 - MeasureText(c2.c_str(), 16),
-                 40, 16, {255, 214, 86, 255});
-    }
-}
-
-void DrawSoloHUD(int centerX, int bonusIdx) {
-    int skin1 = ValidSkinIndex(snakeSkin[0]);
-
-    DrawCircle(28, 36, 15, {38, 52, 38, 255});
-    DrawCircleLines(28, 36, 15, WithAlpha(palSwatch[skin1], 220));
-    DrawCircle(28, 36, 7, palSwatch[skin1]);
-    DrawCircle(26, 33, 2, {255, 255, 255, 160});
-
-    DrawText(snakeName[0].c_str(), 52, 14, 18, {216, 232, 212, 255});
-    int scoreFont = static_cast<int>(26.f + snakeScorePulse[0] * 8.f);
-    Color scoreCol = WHITE;
-    if (snakeScorePulse[0] > 0.1f) scoreCol = {255, 232, 112, 255};
-    DrawText("SCORE", 52, 42, 12, {148, 174, 144, 255});
-    DrawText(IntToStr(snakeScore[0]).c_str(), 100, 35 - static_cast<int>(snakeScorePulse[0] * 4.f), scoreFont, scoreCol);
-
-    if (bonusIdx >= 0) {
-        DrawBonusBar(centerX, bonusIdx, 190.f, "GOLDEN FRUIT +30", 14, 11.f);
-    } else if (snakeCombo[0] >= 2 && snakeComboTimer[0] > 0.f) {
-        float ratio = Clamp01(snakeComboTimer[0] / comboMaxTime);
-        string cTxt = "COMBO x" + IntToStr(snakeCombo[0]);
-        DrawText(cTxt.c_str(), centerX - MeasureText(cTxt.c_str(), 18) / 2, 15, 18, {255, 212, 86, 255});
-        float barW = 150.f;
-        Rectangle bg = {centerX - barW * 0.5f, 40.f, barW, 8.f};
-        DrawRectangleRounded(bg, 0.6f, 6, {42, 52, 40, 255});
-        DrawRectangleRounded({bg.x + 1.f, bg.y + 1.f, (barW - 2.f) * ratio, bg.height - 2.f},
-                             0.6f, 6, {255, 196, 54, 255});
-    } else {
-        string hint = "WASD / Arrows: Move   |   P / Space: Pause   |   X: End";
-        DrawText(hint.c_str(), centerX - MeasureText(hint.c_str(), 13) / 2, 30, 13, {150, 174, 146, 195});
-    }
-
-    Rectangle appleSrc = {0.f, 0.f, static_cast<float>(appleTex.width), static_cast<float>(appleTex.height)};
-    DrawTexturePro(appleTex, appleSrc, {WINDOW_WIDTH - 280.f, 20.f, 30.f, 30.f}, {0, 0}, 0.f, WHITE);
-    string appleTxt = IntToStr(snakeApples[0] + snakeBonus[0]);
-    DrawText(appleTxt.c_str(), WINDOW_WIDTH - 246, 25, 20, {236, 240, 232, 255});
-
-    string hsTxt = "BEST " + IntToStr(highScore);
-    DrawText(hsTxt.c_str(), WINDOW_WIDTH - 196, 25, 20, {255, 214, 88, 255});
 }
 
 void DrawHUD() {
@@ -900,13 +778,43 @@ void DrawHUD() {
     }
 
     int centerX = WINDOW_WIDTH / 2;
-    int bonusIdx = FindActiveBonusFood();
+    int skin = ValidSkinIndex(snakeSkin);
 
-    if (gameMode == MODE_VERSUS) {
-        DrawVersusHUD(centerX, bonusIdx);
+    DrawCircle(28, 36, 15, {38, 52, 38, 255});
+    DrawCircleLines(28, 36, 15, WithAlpha(palSwatch[skin], 220));
+    DrawCircle(28, 36, 7, palSwatch[skin]);
+    DrawCircle(26, 33, 2, {255, 255, 255, 160});
+
+    DrawText(snakeName.c_str(), 52, 14, 18, {216, 232, 212, 255});
+    int scoreFont = static_cast<int>(26.f + snakeScorePulse * 8.f);
+    Color scoreCol = WHITE;
+    if (snakeScorePulse > 0.1f) scoreCol = {255, 232, 112, 255};
+    DrawText("SCORE", 52, 42, 12, {148, 174, 144, 255});
+    DrawText(IntToStr(snakeScore).c_str(), 100, 35 - static_cast<int>(snakeScorePulse * 4.f), scoreFont, scoreCol);
+
+    if (HasActiveBonusFood()) {
+        DrawBonusBar(centerX);
+    } else if (snakeCombo >= 2 && snakeComboTimer > 0.f) {
+        float ratio = Clamp01(snakeComboTimer / comboMaxTime);
+        string cTxt = "COMBO x" + IntToStr(snakeCombo);
+        DrawText(cTxt.c_str(), centerX - MeasureText(cTxt.c_str(), 18) / 2, 15, 18, {255, 212, 86, 255});
+        float barW = 150.f;
+        Rectangle bg = {centerX - barW * 0.5f, 40.f, barW, 8.f};
+        DrawRectangleRounded(bg, 0.6f, 6, {42, 52, 40, 255});
+        DrawRectangleRounded({bg.x + 1.f, bg.y + 1.f, (barW - 2.f) * ratio, bg.height - 2.f},
+                             0.6f, 6, {255, 196, 54, 255});
     } else {
-        DrawSoloHUD(centerX, bonusIdx);
+        string hint = "WASD / Arrows: Move   |   P / Space: Pause   |   X: End";
+        DrawText(hint.c_str(), centerX - MeasureText(hint.c_str(), 13) / 2, 30, 13, {150, 174, 146, 195});
     }
+
+    Rectangle appleSrc = {0.f, 0.f, static_cast<float>(appleTex.width), static_cast<float>(appleTex.height)};
+    DrawTexturePro(appleTex, appleSrc, {WINDOW_WIDTH - 280.f, 20.f, 30.f, 30.f}, {0, 0}, 0.f, WHITE);
+    string appleTxt = IntToStr(snakeApples + snakeBonus);
+    DrawText(appleTxt.c_str(), WINDOW_WIDTH - 246, 25, 20, {236, 240, 232, 255});
+
+    string hsTxt = "BEST " + IntToStr(highScore);
+    DrawText(hsTxt.c_str(), WINDOW_WIDTH - 196, 25, 20, {255, 214, 88, 255});
 
     if (gameScreen == SCREEN_PLAYING || gameScreen == SCREEN_PAUSED) {
         string pauseIcon = "||";
@@ -924,86 +832,47 @@ void DrawHUD() {
 // ============================================================================
 
 void HandleMenuTextInput() {
-    int p = activeNameField;
     int key = GetCharPressed();
-    int len = static_cast<int>(strlen(nameBuffers[p]));
+    int len = static_cast<int>(strlen(nameBuffer));
     while (key > 0) {
         if (key >= 32 && key <= 125 && len < 16) {
-            nameBuffers[p][len] = static_cast<char>(key);
-            nameBuffers[p][len + 1] = '\0';
+            nameBuffer[len] = static_cast<char>(key);
+            nameBuffer[len + 1] = '\0';
             len++;
         }
         key = GetCharPressed();
     }
     if (IsKeyPressed(KEY_BACKSPACE) && len > 0) {
-        nameBuffers[p][len - 1] = '\0';
+        nameBuffer[len - 1] = '\0';
     }
 }
 
-void DrawNameInputBox(Rectangle rect, string text, bool focused, Color accentColor) {
-    Color bg = {28, 40, 30, 235};
-    Color border = {110, 136, 108, 120};
-    float thickness = 1.4f;
-    if (focused) {
-        bg = {38, 54, 40, 248};
-        border = accentColor;
-        thickness = 2.2f;
-    }
-
-    DrawRectangleRounded(rect, 0.22f, 8, bg);
-    DrawRectangleRoundedLinesEx(rect, 0.22f, 8, thickness, border);
+void DrawNameInputBox(Rectangle rect, string text, Color accentColor) {
+    DrawRectangleRounded(rect, 0.22f, 8, {38, 54, 40, 248});
+    DrawRectangleRoundedLinesEx(rect, 0.22f, 8, 2.2f, accentColor);
     DrawText(text.c_str(), static_cast<int>(rect.x) + 12, static_cast<int>(rect.y) + 10, 19, WHITE);
 
-    if (focused && fmodf(totalTime, 1.0f) < 0.55f) {
+    if (fmodf(totalTime, 1.0f) < 0.55f) {
         int tw = MeasureText(text.c_str(), 19);
         DrawRectangle(static_cast<int>(rect.x) + 14 + tw, static_cast<int>(rect.y) + 9, 2, 22, accentColor);
     }
 }
 
-void DrawModeSelector(float colX, float& y, float halfW, float gap) {
-    Color soloCol = {40, 52, 42, 230};
-    if (gameMode == MODE_SOLO) soloCol = {44, 134, 72, 250};
-    if (DrawGlassButton({colX, y, halfW, 40.f}, "1P SOLO", soloCol, 18, gameMode == MODE_SOLO)) {
-        if (gameMode != MODE_SOLO) {
-            gameMode = MODE_SOLO;
-            activeNameField = 0;
-            uiModeChanged = true;
-        }
-        uiClicked = true;
-    }
-
-    Color vsCol = {40, 52, 42, 230};
-    if (gameMode == MODE_VERSUS) vsCol = {186, 78, 44, 250};
-    if (DrawGlassButton({colX + halfW + gap, y, halfW, 40.f}, "2P VERSUS", vsCol, 18, gameMode == MODE_VERSUS)) {
-        if (gameMode != MODE_VERSUS) {
-            gameMode = MODE_VERSUS;
-            uiModeChanged = true;
-        }
-        uiClicked = true;
-    }
-
-    y += 56.f;
-}
-
-void DrawSoloMenuSection(float colX, float& y, float colW, float gap) {
-    Vector2 mouse = GetMousePosition();
-    string sub = "High Score: " + IntToStr(highScore) + "   |   " + GetSkinName(selectedSkins[0]);
+void DrawPlayerMenuSection(float colX, float& y, float colW, float gap) {
+    string sub = "High Score: " + IntToStr(highScore) + "   |   " + GetSkinName(selectedSkin);
     DrawText(sub.c_str(), WINDOW_WIDTH / 2 - MeasureText(sub.c_str(), 15) / 2, static_cast<int>(y) - 4, 15,
              {245, 214, 106, 240});
     y += 22.f;
 
     DrawText("PLAYER NAME", static_cast<int>(colX), static_cast<int>(y), 13, {168, 196, 162, 255});
     Rectangle nameBox = {colX, y + 18.f, colW, 40.f};
-    if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON) && CheckCollisionPointRec(mouse, nameBox)) {
-        activeNameField = 0;
-    }
-    DrawNameInputBox(nameBox, nameBuffers[0], true, palSwatch[ValidSkinIndex(selectedSkins[0])]);
+    DrawNameInputBox(nameBox, nameBuffer, palSwatch[ValidSkinIndex(selectedSkin)]);
     y += 72.f;
 
     DrawText("SNAKE SPECIES", static_cast<int>(colX), static_cast<int>(y), 13, {168, 196, 162, 255});
     float bw3 = (colW - gap * 2.f) / 3.f;
     for (int s = 0; s < SKIN_COUNT; s++) {
-        bool selected = (selectedSkins[0] == s);
+        bool selected = (selectedSkin == s);
         Rectangle sr = {colX + (bw3 + gap) * s, y + 18.f, bw3, 38.f};
 
         string label = "Coral";
@@ -1014,66 +883,13 @@ void DrawSoloMenuSection(float colX, float& y, float colW, float gap) {
         if (selected) btnCol = BlendColor(palBodyBase[s], {24, 34, 26, 255}, 0.25f);
 
         if (DrawGlassButton(sr, label, btnCol, 16, selected)) {
-            selectedSkins[0] = s;
-            snakeSkin[0] = s;
+            selectedSkin = s;
+            snakeSkin = s;
             uiClicked = true;
         }
         DrawCircle(static_cast<int>(sr.x) + 16, static_cast<int>(sr.y + sr.height * 0.5f), 6.f, palSwatch[s]);
     }
     y += 72.f;
-}
-
-void DrawVersusMenuSection(float colX, float& y, float halfW, float gap) {
-    Vector2 mouse = GetMousePosition();
-    Color p1Accent = palSwatch[ValidSkinIndex(selectedSkins[0])];
-    Color p2Accent = palSwatch[ValidSkinIndex(selectedSkins[1])];
-
-    DrawText("P1 NAME  (WASD)", static_cast<int>(colX), static_cast<int>(y), 13, p1Accent);
-    DrawText("P2 NAME  (ARROWS)", static_cast<int>(colX + halfW + gap), static_cast<int>(y), 13, p2Accent);
-
-    Rectangle n1 = {colX, y + 18.f, halfW, 40.f};
-    Rectangle n2 = {colX + halfW + gap, y + 18.f, halfW, 40.f};
-    if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
-        if (CheckCollisionPointRec(mouse, n1)) activeNameField = 0;
-        else if (CheckCollisionPointRec(mouse, n2)) activeNameField = 1;
-    }
-    DrawNameInputBox(n1, nameBuffers[0], activeNameField == 0, p1Accent);
-    DrawNameInputBox(n2, nameBuffers[1], activeNameField == 1, p2Accent);
-    y += 72.f;
-
-    DrawText("P1 SNAKE", static_cast<int>(colX), static_cast<int>(y), 13, {168, 196, 162, 255});
-    DrawText("P2 SNAKE", static_cast<int>(colX + halfW + gap), static_cast<int>(y), 13, {168, 196, 162, 255});
-    float swGap = 8.f;
-    float swW = (halfW - swGap * 2.f) / 3.f;
-    for (int p = 0; p < 2; p++) {
-        float baseX = colX;
-        if (p == 1) baseX = colX + halfW + gap;
-
-        for (int s = 0; s < SKIN_COUNT; s++) {
-            bool selected = (selectedSkins[p] == s);
-            Rectangle sr = {baseX + (swW + swGap) * s, y + 18.f, swW, 38.f};
-
-            string shortLabel = "C";
-            if (s == 0) shortLabel = "V";
-            else if (s == 1) shortLabel = "P";
-
-            Color btnCol = {44, 56, 46, 235};
-            if (selected) btnCol = BlendColor(palBodyBase[s], {24, 34, 26, 255}, 0.25f);
-
-            if (DrawGlassButton(sr, shortLabel, btnCol, 14, selected)) {
-                selectedSkins[p] = s;
-                snakeSkin[p] = s;
-                uiClicked = true;
-            }
-            DrawCircle(static_cast<int>(sr.x) + 15, static_cast<int>(sr.y + sr.height * 0.5f), 5.f, palSwatch[s]);
-        }
-    }
-    y += 72.f;
-
-    string series = "Series Score: " + IntToStr(winCounts[0]) + "  -  " + IntToStr(winCounts[1]);
-    DrawText(series.c_str(), WINDOW_WIDTH / 2 - MeasureText(series.c_str(), 14) / 2, static_cast<int>(y) - 4, 14,
-             {245, 214, 106, 230});
-    y += 22.f;
 }
 
 void DrawDifficultyRow(float colX, float& y, float colW, float gap) {
@@ -1132,9 +948,7 @@ void DrawMenuOverlay() {
     DrawRectangle(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT, {10, 18, 12, 122});
 
     float panelW = 592.f;
-    float panelH = 562.f;
-    if (gameMode == MODE_VERSUS) panelH = 590.f;
-
+    float panelH = 506.f;
     float px = (WINDOW_WIDTH - panelW) * 0.5f;
     float py = (WINDOW_HEIGHT - panelH) * 0.5f + 4.f;
     Rectangle panel = {px, py, panelW, panelH};
@@ -1153,35 +967,20 @@ void DrawMenuOverlay() {
     float colW = panelW - 88.f;
     float gap = 12.f;
     float halfW = (colW - gap) * 0.5f;
-    float y = py + 78.f;
+    float y = py + 82.f;
 
-    DrawModeSelector(colX, y, halfW, gap);
     HandleMenuTextInput();
-
-    if (gameMode == MODE_SOLO) {
-        DrawSoloMenuSection(colX, y, colW, gap);
-    } else {
-        DrawVersusMenuSection(colX, y, halfW, gap);
-    }
-
+    DrawPlayerMenuSection(colX, y, colW, gap);
     DrawDifficultyRow(colX, y, colW, gap);
     DrawMenuToggles(colX, y, halfW, gap);
 
     string legend = "Orchard Apple: +10   |   Golden Fruit: +30 (timed)   |   Combos multiply!";
-    string startTxt = "START GAME";
-    Color startCol = {44, 152, 74, 255};
-    if (gameMode == MODE_VERSUS) {
-        legend = "P1: WASD   |   P2: Arrows   |   2 Fruits at once   |   Last Snake Standing Wins!";
-        startTxt = "START VERSUS";
-        startCol = {198, 86, 42, 255};
-    }
-
     DrawText(legend.c_str(), WINDOW_WIDTH / 2 - MeasureText(legend.c_str(), 13) / 2,
              static_cast<int>(y), 13, {186, 206, 182, 210});
     y += 28.f;
 
     bool clickedStart = DrawGlassButton({WINDOW_WIDTH * 0.5f - 145.f, y, 290.f, 54.f},
-                                        startTxt, startCol, 23, true);
+                                        "START GAME", {44, 152, 74, 255}, 23, true);
     if (clickedStart || IsKeyPressed(KEY_ENTER)) {
         uiStartGame = true;
     }
@@ -1215,76 +1014,10 @@ void DrawPauseOverlay() {
     }
 }
 
-void DrawVersusGameOver(float fade) {
-    float pw = 540.f;
-    float ph = 406.f;
-    float px = (WINDOW_WIDTH - pw) * 0.5f;
-    float py = (WINDOW_HEIGHT - ph) * 0.5f + 22.f - (1.f - fade) * 18.f;
-    Rectangle panel = {px, py, pw, ph};
+void DrawGameOverOverlay() {
+    float fade = SmoothStep(0.f, 0.45f, deathTimer);
+    DrawRectangle(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT, {10, 10, 12, static_cast<unsigned char>(fade * 172.f)});
 
-    bool hasWinner = (winnerIndex == 0 || winnerIndex == 1);
-    Color accent = {255, 214, 92, 255};
-    string title = "IT'S A DRAW!";
-    if (hasWinner) {
-        accent = palSwatch[ValidSkinIndex(snakeSkin[winnerIndex])];
-        title = snakeName[winnerIndex] + " WINS!";
-    }
-
-    DrawRectangleRounded({px + 5.f, py + 8.f, pw, ph}, 0.07f, 12, {0, 0, 0, static_cast<unsigned char>(fade * 130.f)});
-    DrawRectangleRounded(panel, 0.07f, 12, {22, 28, 24, static_cast<unsigned char>(fade * 242.f)});
-    DrawRectangleRoundedLinesEx(panel, 0.07f, 12, 2.2f, WithAlpha(accent, 225));
-
-    DrawText(title.c_str(), WINDOW_WIDTH / 2 - MeasureText(title.c_str(), 40) / 2, static_cast<int>(py) + 26, 40, accent);
-    DrawText(winReason.c_str(), WINDOW_WIDTH / 2 - MeasureText(winReason.c_str(), 18) / 2,
-             static_cast<int>(py) + 76, 18, {216, 224, 216, 240});
-
-    // Side-by-side player summary cards
-    float cardGap = 16.f;
-    float cw = (pw - 64.f - cardGap) * 0.5f;
-    float cy = py + 114.f;
-    for (int p = 0; p < 2; p++) {
-        int skin = ValidSkinIndex(snakeSkin[p]);
-        bool won = (winnerIndex == p);
-        Rectangle cr = {px + 32.f + (cw + cardGap) * p, cy, cw, 134.f};
-
-        Color cardBg = {30, 34, 32, 235};
-        Color cardBorder = {255, 255, 255, 42};
-        float cardThick = 1.2f;
-        if (won) {
-            cardBg = {36, 48, 38, 245};
-            cardBorder = palSwatch[skin];
-            cardThick = 2.2f;
-        }
-        DrawRectangleRounded(cr, 0.14f, 8, cardBg);
-        DrawRectangleRoundedLinesEx(cr, 0.14f, 8, cardThick, cardBorder);
-
-        string header = snakeName[p];
-        if (won) header += "  [WINNER]";
-        DrawText(header.c_str(), static_cast<int>(cr.x) + 16, static_cast<int>(cr.y) + 14, 17, palSwatch[skin]);
-
-        string sc = "Score:  " + IntToStr(snakeScore[p]);
-        string ln = "Length: " + IntToStr(snakeLen[p]);
-        string ap = "Fruits: " + IntToStr(snakeApples[p] + snakeBonus[p]);
-        string ws = "Series Wins: " + IntToStr(winCounts[p]);
-        DrawText(sc.c_str(), static_cast<int>(cr.x) + 16, static_cast<int>(cr.y) + 42, 19, WHITE);
-        DrawText(ln.c_str(), static_cast<int>(cr.x) + 16, static_cast<int>(cr.y) + 68, 16, {205, 218, 204, 240});
-        DrawText(ap.c_str(), static_cast<int>(cr.x) + 16, static_cast<int>(cr.y) + 88, 16, {205, 218, 204, 240});
-        DrawText(ws.c_str(), static_cast<int>(cr.x) + 16, static_cast<int>(cr.y) + 109, 15, {255, 218, 96, 240});
-    }
-
-    bool replay = DrawGlassButton({px + 95.f, py + 272.f, pw - 190.f, 50.f},
-                                  "REMATCH", {44, 148, 72, 255}, 21, true);
-    if (replay || IsKeyPressed(KEY_ENTER)) {
-        uiPlayAgain = true;
-    }
-    if (DrawGlassButton({px + 95.f, py + 334.f, pw - 190.f, 46.f},
-                        "BACK TO MENU", {64, 76, 86, 240}, 19, false)) {
-        uiBackToMenu = true;
-        uiClicked = true;
-    }
-}
-
-void DrawSoloGameOver(float fade) {
     float pw = 460.f;
     float ph = 356.f;
     float px = (WINDOW_WIDTH - pw) * 0.5f;
@@ -1306,7 +1039,7 @@ void DrawSoloGameOver(float fade) {
 
     DrawText(title.c_str(), WINDOW_WIDTH / 2 - MeasureText(title.c_str(), 42) / 2, static_cast<int>(py) + 28, 42, titleCol);
 
-    string finalLine = snakeName[0] + "   |   Score: " + IntToStr(snakeScore[0]);
+    string finalLine = snakeName + "   |   Score: " + IntToStr(snakeScore);
     DrawText(finalLine.c_str(), WINDOW_WIDTH / 2 - MeasureText(finalLine.c_str(), 22) / 2,
              static_cast<int>(py) + 86, 22, RAYWHITE);
 
@@ -1315,12 +1048,12 @@ void DrawSoloGameOver(float fade) {
     float cy = py + 132.f;
 
     int bestCombo = 1;
-    if (snakeMaxCombo[0] > 1) bestCombo = snakeMaxCombo[0];
+    if (snakeMaxCombo > 1) bestCombo = snakeMaxCombo;
 
     string labels[3] = {"BEST", "LENGTH", "MAX COMBO"};
     string vals[3] = {
         IntToStr(highScore),
-        IntToStr(snakeLen[0]),
+        IntToStr(snakeLen),
         "x" + IntToStr(bestCombo)
     };
     Color valCols[3] = {{255, 218, 92, 255}, {154, 232, 134, 255}, {132, 216, 250, 255}};
@@ -1347,17 +1080,6 @@ void DrawSoloGameOver(float fade) {
     }
 }
 
-void DrawGameOverOverlay() {
-    float fade = SmoothStep(0.f, 0.45f, deathTimer);
-    DrawRectangle(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT, {10, 10, 12, static_cast<unsigned char>(fade * 172.f)});
-
-    if (gameMode == MODE_VERSUS) {
-        DrawVersusGameOver(fade);
-    } else {
-        DrawSoloGameOver(fade);
-    }
-}
-
 // ============================================================================
 // 10. Public Entry Point: Render One Complete Frame
 // ============================================================================
@@ -1367,11 +1089,19 @@ void RenderGameFrame() {
     uiPlayAgain = false;
     uiBackToMenu = false;
     uiTogglePause = false;
-    uiModeChanged = false;
     uiClicked = false;
 
     BeginDrawing();
     ClearBackground({16, 24, 16, 255});
+
+    if (gameScreen == SCREEN_MENU) {
+        // Static meadow background with drifting fireflies (no AI snake)
+        DrawTexture(boardTex, 0, HUD_HEIGHT, WHITE);
+        DrawDappledSunlight();
+        DrawMenuOverlay();
+        EndDrawing();
+        return;
+    }
 
     Camera2D cam = {0};
     cam.offset = {shakeOffsetX, shakeOffsetY};
@@ -1383,31 +1113,14 @@ void RenderGameFrame() {
 
     DrawTexture(boardTex, 0, HUD_HEIGHT, WHITE);
     DrawObstacles();
-    DrawFoodItems();
-
-    // Draw snakes (in Versus, draw the surviving winner on top)
-    if (gameMode == MODE_VERSUS) {
-        if (!snakeAlive[0] && snakeAlive[1]) {
-            DrawRealisticSnake(0);
-            DrawRealisticSnake(1);
-        } else {
-            DrawRealisticSnake(1);
-            DrawRealisticSnake(0);
-        }
-    } else {
-        DrawRealisticSnake(0);
-    }
-
+    DrawFoodItem();
+    DrawRealisticSnake();
     DrawDappledSunlight();
     DrawFX();
 
     EndMode2D();
 
-    if (gameScreen != SCREEN_MENU) {
-        DrawHUD();
-    } else {
-        DrawMenuOverlay();
-    }
+    DrawHUD();
 
     if (gameScreen == SCREEN_PAUSED) {
         DrawPauseOverlay();

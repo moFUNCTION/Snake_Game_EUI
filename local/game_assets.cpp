@@ -78,7 +78,6 @@ const int SOUND_CRASH = 2;
 const int SOUND_CLICK = 3;
 const int SOUND_START = 4;
 const int SOUND_BONUS_SPAWN = 5;
-const int SOUND_WIN = 6;
 
 // Loaded textures and sounds
 bool texturesLoaded = false;
@@ -98,7 +97,6 @@ Sound sfxCrash = {0};
 Sound sfxClick = {0};
 Sound sfxStart = {0};
 Sound sfxBonusSpawn = {0};
-Sound sfxWin = {0};
 
 // ============================================================================
 // 2. Simple Noise and Color Helpers (for procedural grass/stone textures)
@@ -731,18 +729,6 @@ float SampleBonusSpawn(float t, float p) {
     return sinf(static_cast<float>(2.0 * PI_VAL * freq * t)) * env * 0.26f;
 }
 
-float SampleWin(float t, float p) {
-    float freq = 1046.50f;
-    if (p < 0.25f) freq = 523.25f;
-    else if (p < 0.50f) freq = 659.25f;
-    else if (p < 0.75f) freq = 783.99f;
-
-    float localP = fmodf(p, 0.25f) / 0.25f;
-    float env = (1.f - p * 0.45f) * (1.f - localP * 0.30f);
-    return (sinf(static_cast<float>(2.0 * PI_VAL * freq * t)) * 0.50f
-          + sinf(static_cast<float>(2.0 * PI_VAL * freq * 1.5f * t)) * 0.18f) * env;
-}
-
 // Chooses which sound formula to run using a switch statement
 float ComputeSoundSample(int kind, float t, float progress) {
     switch (kind) {
@@ -752,7 +738,6 @@ float ComputeSoundSample(int kind, float t, float progress) {
         case SOUND_CLICK:       return SampleClick(t, progress);
         case SOUND_START:       return SampleStart(t, progress);
         case SOUND_BONUS_SPAWN: return SampleBonusSpawn(t, progress);
-        case SOUND_WIN:         return SampleWin(t, progress);
         default:                return 0.f;
     }
 }
@@ -806,7 +791,6 @@ void LoadGameAssets() {
         sfxClick = BuildSynthWave(22050, 900, SOUND_CLICK);
         sfxStart = BuildSynthWave(22050, 6000, SOUND_START);
         sfxBonusSpawn = BuildSynthWave(22050, 4200, SOUND_BONUS_SPAWN);
-        sfxWin = BuildSynthWave(22050, 11500, SOUND_WIN);
 
         SetSoundVolume(sfxEat, 0.55f);
         SetSoundVolume(sfxBonus, 0.6f);
@@ -814,7 +798,6 @@ void LoadGameAssets() {
         SetSoundVolume(sfxClick, 0.45f);
         SetSoundVolume(sfxStart, 0.55f);
         SetSoundVolume(sfxBonusSpawn, 0.42f);
-        SetSoundVolume(sfxWin, 0.6f);
         audioReady = true;
     }
 }
@@ -838,7 +821,6 @@ void UnloadGameAssets() {
         UnloadSound(sfxClick);
         UnloadSound(sfxStart);
         UnloadSound(sfxBonusSpawn);
-        UnloadSound(sfxWin);
         CloseAudioDevice();
         audioReady = false;
     }
@@ -874,9 +856,4 @@ void PlayStartSound(bool enabled) {
 void PlayBonusSpawnSound(bool enabled) {
     if (!enabled || !audioReady) return;
     PlaySound(sfxBonusSpawn);
-}
-
-void PlayWinSound(bool enabled) {
-    if (!enabled || !audioReady) return;
-    PlaySound(sfxWin);
 }
